@@ -19,7 +19,7 @@ test('removes exactly the started runtime when the test completes', async () => 
   const calls = [];
   const docker = async args => {
     calls.push(args);
-    return { stdout: 'owned-container-id\n' };
+    return { stdout: args[0] === 'create' ? 'owned-container-id\n' : '' };
   };
   const runtime = await startRuntime('test-image', 'unique-viewer', {}, docker);
   await runtime.close();
