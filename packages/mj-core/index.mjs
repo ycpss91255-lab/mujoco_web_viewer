@@ -1,0 +1,198 @@
+import createMujoco from '@mujoco/mujoco';
+import { decodeFrame, validateHello, validateManifest, validHash } from './protocol.mjs';
+
+let runtime;
+function getRuntime() {
+  runtime ??= (async () => {
+    if (typeof window === 'undefined') return createMujoco();
+    const { default: wasmUrl } = await import('@mujoco/mujoco/mujoco.wasm?url');
+    return createMujoco({ locateFile: () => wasmUrl });
+  })();
+  return runtime;
+}
+
+async function get(origin, path, signal) {
+  const response = await fetch(origin + path, { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error(`Model server returned HTTP ${response.status}`);
+  return response;
+}
+
+async function loadModel(origin, hash, signal) {
+  const response = await get(origin, '/model/manifest.json', signal);
+  const manifest = validateManifest(await response.json());
+  if (manifest.model_sha256 !== hash) throw new Error('Model manifest does not match the stream');
+
+  const files = await Promise.all(manifest.files.map(async path => {
+    const url = '/model/' + path.split('/').map(encodeURIComponent).join('/');
+    const file = await get(origin, url, signal);
+    return [path, new Uint8Array(await file.arrayBuffer())];
+  }));
+  const mj = await getRuntime();
+  signal.throwIfAborted();
+  const vfs = new mj.MjVFS();
+  let model;
+  let data;
+  try {
+    for (const [path, bytes] of files) vfs.addBuffer(path, bytes);
+    model = mj.MjModel.mj_loadXML(manifest.entry, vfs);
+    data = new mj.MjData(model);
+    return { hash, mj, model, data };
+  } catch (error) {
+    data?.delete();
+    model?.delete();
+    throw error;
+  } finally {
+    vfs.delete();
+  }
+}
+
+function dispose(state) {
+  state?.data.delete();
+  state?.model.delete();
+}
+
+function geomDescriptions({ mj, model }) {
+  const names = new Map(['PLANE', 'SPHERE', 'CAPSULE', 'CYLINDER', 'BOX', 'ELLIPSOID', 'MESH']
+    .map(name => [mj.mjtGeom['mjGEOM_' + name].value, name.toLowerCase()]));
+  return Array.from({ length: model.ngeom }, (_, i) => {
+    const type = names.get(model.geom_type[i]);
+    const geom = {
+      type,
+      size: model.geom_size.slice(3 * i, 3 * i + 3),
+      rgba: model.geom_rgba.slice(4 * i, 4 * i + 4),
+    };
+    if (type === 'mesh') {
+      const id = model.geom_dataid[i];
+      const vertex = model.mesh_vertadr[id];
+      const face = model.mesh_faceadr[id];
+      geom.vertices = model.mesh_vert.slice(3 * vertex, 3 * (vertex + model.mesh_vertnum[id]));
+      geom.faces = model.mesh_face.slice(3 * face, 3 * (face + model.mesh_facenum[id]));
+    }
+    return geom;
+  });
+}
+
+export function connect({ origin, key = '', onStatus = () => {}, onModel = () => {},
+  onPose = () => {}, onMalformed = () => {} }) {
+  const endpoint = new URL('/ws', origin);
+  endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
+  let socket;
+  let controller;
+  let retry;
+  let backoff = 250;
+  let stopped = false;
+  let state;
+  let malformed = 0;
+
+  function open() {
+    onStatus('connecting');
+    const connection = new WebSocket(endpoint);
+    connection.binaryType = 'arraybuffer';
+    socket = connection;
+    let hello;
+    let expectedHash;
+    let ready = false;
+    let readyReported = false;
+    let errorReported = false;
+    const timeout = setTimeout(() => fail('Timed out waiting for mjviz hello'), 8000);
+
+    function fail(message) {
+      errorReported = true;
+      onStatus('error', message);
+      connection.close();
+    }
+
+    async function selectModel(hash, changed) {
+      controller?.abort();
+      const pending = new AbortController();
+      controller = pending;
+      ready = false;
+      readyReported = false;
+      expectedHash = hash;
+      let loaded;
+      try {
+        if (state?.hash !== hash) loaded = await loadModel(origin, hash, pending.signal);
+        if (pending.signal.aborted) return;
+        const next = loaded ?? state;
+        if (!changed && (next.model.nq !== hello.nq || next.model.nmocap !== hello.nmocap)) {
+          throw new Error('Stream dimensions do not match the model');
+        }
+        if (loaded) {
+          const geoms = geomDescriptions(loaded);
+          onModel(geoms);
+          dispose(state);
+          state = loaded;
+          loaded = undefined;
+        }
+        ready = true;
+      } catch (error) {
+        if (!pending.signal.aborted) fail(error.message);
+      } finally {
+        dispose(loaded);
+      }
+    }
+
+    connection.addEventListener('open', () => {
+      if (key) connection.send(JSON.stringify({ type: 'auth', key }));
+    });
+    connection.addEventListener('message', ({ data: message }) => {
+      if (stopped || socket !== connection || errorReported) return;
+      if (typeof message === 'string') {
+        try {
+          const value = JSON.parse(message);
+          if (!hello) {
+            hello = validateHello(value);
+            clearTimeout(timeout);
+            onStatus('connected');
+            void selectModel(hello.model_sha256, false);
+          } else if (value?.type === 'model_changed' && validHash(value.model_sha256) &&
+                     value.model_sha256 !== expectedHash) {
+            onStatus('connected');
+            void selectModel(value.model_sha256, true);
+          }
+        } catch (error) {
+          fail(error.message);
+        }
+        return;
+      }
+      if (!ready) return;
+      const { mj, model, data } = state;
+      const frame = decodeFrame(message, model.nq, model.nmocap);
+      if (!frame) {
+        onMalformed(++malformed);
+        return;
+      }
+      data.qpos.set(frame.qpos);
+      data.mocap_pos.set(frame.mocapPos);
+      data.mocap_quat.set(frame.mocapQuat);
+      mj.mj_kinematics(model, data);
+      onPose({ positions: data.geom_xpos, rotations: data.geom_xmat, seq: frame.seq, time: frame.time });
+      if (!readyReported) {
+        readyReported = true;
+        backoff = 0;
+        onStatus('scene-ready');
+      }
+    });
+    connection.addEventListener('close', ({ code }) => {
+      clearTimeout(timeout);
+      if (stopped) return;
+      controller?.abort();
+      if (code === 4401) {
+        onStatus('error', 'Authentication rejected');
+        return;
+      }
+      if (!errorReported) onStatus('disconnected');
+      backoff = backoff ? Math.min(backoff * 2, 8000) : 250;
+      retry = setTimeout(open, backoff);
+    });
+  }
+
+  open();
+  return () => {
+    stopped = true;
+    clearTimeout(retry);
+    controller?.abort();
+    socket?.close();
+    dispose(state);
+  };
+}

@@ -1,0 +1,13 @@
+{
+  "name": "mujoco-web-viewer",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/mj-core", "apps/scene-only"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "npm run build -w @mj-viewer/scene-only",
+    "dev": "npm run dev -w @mj-viewer/scene-only"
+  },
+  "dependencies": { "serve": "14.2.8", "yaml": "2.9.1" },
+  "devDependencies": { "playwright": "1.55.1", "pngjs": "7.0.0", "ws": "8.23.1" }
+}

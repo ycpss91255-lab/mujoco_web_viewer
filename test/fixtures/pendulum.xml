@@ -1,0 +1,15 @@
+<mujoco model="Pendulum">
+  <worldbody>
+    <geom type="plane" size="6 6 .1" rgba=".21 .27 .34 1"/>
+    <geom type="box" pos="0 0 2.9" size=".15 .22 .15" rgba=".7 .8 .9 1"/>
+    <geom type="cylinder" pos="0 -.45 1.45" size=".09 1.45" rgba=".42 .51 .62 1"/>
+    <body pos="0 0 2.9">
+      <joint type="hinge" axis="0 1 0"/>
+      <geom type="capsule" fromto="0 0 0 0 0 -1.85" size=".055" rgba=".9 .85 .7 1"/>
+      <geom type="sphere" pos="0 0 -1.85" size=".25" rgba="1 .32 .08 1"/>
+    </body>
+    <body mocap="true" pos="1.4 0 .25">
+      <geom type="ellipsoid" size=".22 .15 .18" rgba=".15 .85 .72 1"/>
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,22 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #161e2a;
+  color: #edf4ff;
+}
+body { margin: 0; }
+main { position: fixed; inset: 0; }
+canvas { display: block; width: 100%; height: 100%; }
+.overlay {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
+  padding: .85rem 1.05rem;
+  background: #141d2aef;
+  border: 1px solid #46546c;
+  border-radius: .55rem;
+  pointer-events: none;
+}
+#status, #frames { margin-top: .35rem; font-size: .85rem; color: #b9c8db; }
+#status[data-status="scene-ready"] { color: #79efbd; }
+#status[data-status="error"] { color: #ffae9b; }

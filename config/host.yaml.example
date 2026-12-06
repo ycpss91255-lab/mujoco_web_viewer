@@ -1,0 +1,2 @@
+network:
+  public_ip: "192.0.2.10"

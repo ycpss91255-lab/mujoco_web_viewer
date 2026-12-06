@@ -1,0 +1,7 @@
+{
+  "name": "@mj-viewer/mj-core",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": "./index.mjs",
+  "dependencies": { "@mujoco/mujoco": "3.12.0" }
+}

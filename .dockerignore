@@ -17,3 +17,10 @@ coverage/
 .docker.xauth
 log/
 /deploy/
+
+.git
+**/node_modules
+apps/scene-only/dist
+config/host.yaml
+
+.demo-artifacts/
