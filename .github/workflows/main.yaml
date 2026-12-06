@@ -40,7 +40,7 @@ jobs:
       build_runtime: true
 
   chromium-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -66,7 +66,7 @@ jobs:
 
   demo-video:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
       group: viewer-demo-pr-${{ github.event.pull_request.number }}
