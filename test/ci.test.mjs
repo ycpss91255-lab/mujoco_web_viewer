@@ -25,3 +25,10 @@ test('workflow wires merge queue and PR demo into the required check', () => {
   assert.match(workflow.jobs['demo-video'].if, /pull_request/);
   assert.match(workflow.jobs['demo-video'].steps.at(-1).run, /post_demo\.sh/);
 });
+
+test('browser jobs use the supported Ubuntu image for the pinned Playwright version', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
+  for (const id of ['chromium-e2e', 'demo-video']) {
+    assert.equal(jobs[id]['runs-on'], 'ubuntu-24.04', id);
+  }
+});
