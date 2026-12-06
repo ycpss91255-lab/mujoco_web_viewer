@@ -36,7 +36,7 @@ Proposed entry under `repos:` in `.github/topics.yaml`, using the existing taxon
 
 ```yaml
   mujoco_web_viewer:
-    [application, docker, simulator, mujoco]
+    [application, docker, simulator, visualization]
 ```
 
 After review and merge, run `bash script/sync-topics.sh --apply` in that repository.
