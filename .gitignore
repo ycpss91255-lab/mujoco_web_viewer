@@ -19,3 +19,8 @@ setup.toml.bak
 setup.local.toml
 log/
 /deploy/
+
+node_modules/
+dist/
+.demo-artifacts/
+*.rendering

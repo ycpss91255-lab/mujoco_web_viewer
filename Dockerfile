@@ -1,0 +1,69 @@
+ARG BASE_IMAGE=node:24-bookworm-slim
+ARG TEST_TOOLS_IMAGE=test-tools:v0.43.0-rc9
+
+FROM ${TEST_TOOLS_IMAGE} AS test-tools-stage
+
+FROM ${BASE_IMAGE} AS sys
+ARG USER_NAME=user
+ARG USER_GROUP=user
+ARG USER_UID=1000
+ARG USER_GID=1000
+RUN groupmod -n "${USER_GROUP}" -g "${USER_GID}" node \
+    && usermod -l "${USER_NAME}" -u "${USER_UID}" -g "${USER_GROUP}" -d "/home/${USER_NAME}" -m node \
+    && install -d -o "${USER_NAME}" -g "${USER_GROUP}" "/home/${USER_NAME}/work"
+ENV HOME=/home/${USER_NAME}
+WORKDIR ${HOME}/work
+
+FROM sys AS devel-base
+ARG USER_NAME=user
+ARG USER_GROUP=user
+WORKDIR /src
+RUN chown "${USER_NAME}:${USER_GROUP}" /src
+COPY --chown=${USER_NAME}:${USER_GROUP} package.json package-lock.json ./
+COPY --chown=${USER_NAME}:${USER_GROUP} packages/mj-core/package.json packages/mj-core/
+COPY --chown=${USER_NAME}:${USER_GROUP} apps/scene-only/package.json apps/scene-only/
+USER ${USER_NAME}
+RUN npm ci --no-audit --no-fund
+
+FROM devel-base AS scene-build
+COPY --chown=${USER_NAME}:${USER_GROUP} packages/mj-core packages/mj-core
+COPY --chown=${USER_NAME}:${USER_GROUP} apps/scene-only apps/scene-only
+COPY script/ci/prepare-dist.sh script/ci/
+RUN npm run build \
+    && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+
+FROM sys AS server-deps
+WORKDIR /server
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --workspaces=false --no-audit --no-fund
+
+FROM sys AS runtime
+ARG USER_NAME=user
+ARG USER_GROUP=user
+ARG ENTRYPOINT_FILE=script/entrypoint.sh
+COPY --from=server-deps /server/node_modules /app/node_modules
+COPY --from=scene-build --chown=${USER_NAME}:${USER_GROUP} /src/apps/scene-only/dist /app/dist
+COPY --from=scene-build /src/templates /app/templates
+COPY script/read-host-config.mjs /app/script/
+COPY config/serve.json /app/serve.json
+COPY --chmod=0755 ${ENTRYPOINT_FILE} /entrypoint.sh
+COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
+USER ${USER_NAME}
+ENV NO_UPDATE_CHECK=1
+EXPOSE 5173
+ENTRYPOINT ["/usr/local/lib/base/entrypoint.sh"]
+CMD ["sh", "-c", "exec node /app/node_modules/serve/build/main.js --config /app/serve.json --no-port-switching --listen \"$SERVE_PORT\" /app/dist"]
+
+FROM scene-build AS devel
+CMD ["npm", "run", "dev"]
+
+FROM devel AS devel-test
+COPY --from=test-tools-stage /opt/bats /opt/bats
+COPY script/entrypoint.sh script/read-host-config.mjs script/
+COPY test test
+RUN npm test
+
+FROM runtime AS runtime-test
+COPY script/ci/serve-smoke.sh /tmp/serve-smoke.sh
+RUN bash /tmp/serve-smoke.sh

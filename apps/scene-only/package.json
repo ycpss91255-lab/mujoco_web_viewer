@@ -4,5 +4,5 @@
   "type": "module",
   "scripts": { "build": "vite build", "dev": "vite" },
   "dependencies": { "@mj-viewer/mj-core": "0.0.0", "three": "0.183.2" },
-  "devDependencies": { "vite": "7.3.6" }
+  "devDependencies": { "vite": "7.3.8" }
 }
