@@ -62,6 +62,8 @@ FROM devel AS devel-test
 COPY --from=test-tools-stage /opt/bats /opt/bats
 COPY script/entrypoint.sh script/read-host-config.mjs script/
 COPY test test
+COPY .github/workflows/main.yaml .github/workflows/main.yaml
+COPY script/ci/rollup.sh script/ci/
 RUN npm test
 
 FROM runtime AS runtime-test

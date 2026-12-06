@@ -109,7 +109,7 @@ try {
       await delay(10000);
       const video = demo.video();
       await context.close();
-      await video.saveAs('.demo-artifacts/demo.webm');
+      await video.saveAs(join(process.env.VIEWER_CAPTURE_DIR ?? '.demo-artifacts', 'demo.webm'));
     }
     console.log('Chromium rendered nonblank, moving geoms from the configured stream');
   } finally {
