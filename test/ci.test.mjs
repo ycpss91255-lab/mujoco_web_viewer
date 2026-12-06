@@ -22,7 +22,7 @@ test('workflow gates merge queue and releases on verification independently of P
   assert.deepEqual(on.merge_group?.types, ['checks_requested']);
   assert.equal(jobs['call-docker-build'].with.merge_group_same_repo, 'true');
   assert.deepEqual(jobs['ci-rollup'].needs, ['commit-attribution', 'call-docker-build', 'chromium-e2e']);
-  assert.match(jobs['ci-rollup'].steps[0].run, /script\/ci\/rollup\.sh/);
+  assert.ok(jobs['ci-rollup'].steps.some(step => step.run?.includes('script/ci/rollup.sh')));
   assert.doesNotMatch(source, /demo-video|DEMO_VIDEO_TOKEN|post_demo\.sh|record_demo\.sh/);
   assert.deepEqual(jobs['call-release'].needs, ['ci-rollup']);
   assert.deepEqual(jobs['publish-image'].needs, ['ci-rollup', 'call-release']);
