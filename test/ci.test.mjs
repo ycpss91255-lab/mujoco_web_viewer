@@ -35,3 +35,13 @@ test('Chromium uses the supported Ubuntu image for the pinned Playwright version
   assert.equal(jobs['chromium-e2e']['runs-on'], 'ubuntu-24.04');
   assert.ok(jobs['chromium-e2e'].steps.some(step => step.run?.includes('script/ci/e2e.sh')));
 });
+
+test('rollup checks out the script before running it on a hosted runner', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
+  const rollup = jobs['ci-rollup'];
+  const checkout = rollup.steps.findIndex(step => step.uses?.startsWith('actions/checkout@'));
+  const script = rollup.steps.findIndex(step => step.run?.includes('script/ci/rollup.sh'));
+  assert.ok(checkout >= 0 && checkout < script, 'checkout must precede the rollup script');
+  assert.equal(rollup.permissions.contents, 'read');
+  assert.equal(rollup.steps[checkout].with['persist-credentials'], false);
+});
