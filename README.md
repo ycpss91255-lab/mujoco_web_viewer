@@ -38,7 +38,12 @@ The stream protocol and MuJoCo version are fixed at `mjviz.v1` and 3.12.0. The b
 
 ## CI and releases
 
-Pull requests require Chromium verification and a recorded demo. Release tags publish a runtime image to GHCR.
+CI checks attribution, the Docker build, and Chromium against the test stream. Release tags publish a runtime image to GHCR.
+
+### PR checklist
+
+- [ ] Start the real simulator stream and run `MJ_REAL_ORIGIN="http://127.0.0.1:$MJ_WS_PORT" bash script/ci/record_demo.sh` locally.
+- [ ] Attach `.demo-artifacts/demo.mp4` with `gh pr create --attach` or `gh pr edit --attach`. Name the simulator and model in the PR.
 
 ## Development and tests
 

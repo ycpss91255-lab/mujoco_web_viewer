@@ -38,7 +38,12 @@ docker run --rm --network host -e MJ_WS_HOST=127.0.0.1 -e MJ_WS_PORT=9010 mujoco
 
 ## CI とリリース
 
-PR では Chromium による検証とデモ動画が必須です。リリースタグでランタイムイメージを GHCR に公開します。
+CI はコミットの帰属、Docker ビルド、テストストリームに対する Chromium を検証します。リリースタグでランタイムイメージを GHCR に公開します。
+
+### PR チェックリスト
+
+- [ ] 実際のシミュレーターのストリームを起動し、ローカルで `MJ_REAL_ORIGIN="http://127.0.0.1:$MJ_WS_PORT" bash script/ci/record_demo.sh` を実行します。
+- [ ] `gh pr create --attach` または `gh pr edit --attach` で `.demo-artifacts/demo.mp4` を添付し、PR にシミュレーターとモデルを記載します。
 
 ## 開発とテスト
 

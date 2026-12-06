@@ -38,7 +38,12 @@ docker run --rm --network host -e MJ_WS_HOST=127.0.0.1 -e MJ_WS_PORT=9010 mujoco
 
 ## CI 和发布
 
-PR 须通过 Chromium 验证并附上演示视频。发布标签会向 GHCR 发布运行镜像。
+CI 检查提交署名、Docker 构建，以及 Chromium 连接测试串流的结果。发布标签会向 GHCR 发布运行镜像。
+
+### PR 检查清单
+
+- [ ] 启动真实模拟器串流，在本地运行 `MJ_REAL_ORIGIN="http://127.0.0.1:$MJ_WS_PORT" bash script/ci/record_demo.sh`。
+- [ ] 使用 `gh pr create --attach` 或 `gh pr edit --attach` 附上 `.demo-artifacts/demo.mp4`，并在 PR 说明模拟器和模型。
 
 ## 开发与测试
 

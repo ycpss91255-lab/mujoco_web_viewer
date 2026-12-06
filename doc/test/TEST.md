@@ -20,13 +20,17 @@ Run Chromium against a test-only authenticated `mjviz.v1` endpoint and the runti
 ```bash
 npx playwright install --with-deps chromium
 bash script/ci/e2e.sh
-bash script/ci/record_demo.sh
 ```
 
-The test selects free ports, ignores URL overrides in the built app, and checks visible pendulum motion. The demo script verifies duration, motion, and size before writing `.demo-artifacts/demo.mp4` and `.demo-artifacts/demo.gif`. Set `VIEWER_IMAGE` to reuse an existing runtime build.
+The test selects free ports, ignores URL overrides in the built app, and checks visible pendulum motion. Set `VIEWER_IMAGE` to reuse an existing runtime build.
 
-With a running real simulator, give the same test its origin and optional auth key. Use a model with visible motion and supply the port explicitly.
+## PR checklist
+
+- [ ] Start the real simulator's Docker `stream` stage with a model that moves. Set `MJ_REAL_ORIGIN` to its HTTP origin with the selected port, and export `MJ_WS_AUTH_KEY` if the stream requires it.
+- [ ] Run `bash script/ci/record_demo.sh` locally. It checks visible motion in Chromium and verifies duration, size, and distinct frames before saving `.demo-artifacts/demo.mp4` and `.demo-artifacts/demo.gif`.
+- [ ] Attach the MP4 from your authenticated GitHub CLI. Describe the simulator, model, and visible motion in the PR, and confirm the video plays inline.
 
 ```bash
-MJ_REAL_ORIGIN=http://127.0.0.1:<stream-port> bash script/ci/e2e.sh
+gh pr create --body-file pr-body.md --attach .demo-artifacts/demo.mp4
+gh pr edit "$PR_NUMBER" --body-file pr-body.md --attach .demo-artifacts/demo.mp4
 ```

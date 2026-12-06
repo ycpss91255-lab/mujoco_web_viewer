@@ -83,6 +83,6 @@ gh api "repos/$repo/rulesets" --jq '.[] | {id, name, target, enforcement}'
 
 ## PR video and image publishing
 
-The `demo-video` job uses `gh pr comment --attach` to create or update the marked PR comment. GitHub CLI 2.99.0 or newer is required. The job first uses the workflow token unless a `DEMO_VIDEO_TOKEN` secret is configured. GitHub documents OAuth and classic personal access tokens for uploads. Workflow-token compatibility must be confirmed on GitHub. If the workflow token is rejected, supply a classic personal access token with write access to the repository as `DEMO_VIDEO_TOKEN`. The job fails if attachment fails.
+PR authors record and attach their demos locally using the [PR checklist](test/TEST.md#pr-checklist). Future CI auto-attachment is tracked in [issue #2](https://github.com/ycpss91255-lab/mujoco_web_viewer/issues/2).
 
 For a release tag such as `v1.2.3`, a successful `ci-rollup` gates `call-release`, and `publish-image` publishes the linux/amd64 runtime to `ghcr.io/ycpss91255-lab/mujoco_web_viewer:1.2.3` after the release succeeds. The package must allow publishing from this repository's workflow.
