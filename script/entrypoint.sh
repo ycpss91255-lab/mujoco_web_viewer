@@ -30,7 +30,14 @@ viewer_render() {
   viewer_port_valid "$port" || viewer_fail MJ_WS_PORT
   [[ "$auth" =~ ^[A-Za-z0-9._~-]{0,256}$ ]] || viewer_fail MJ_WS_AUTH_KEY
 
-  export SERVE_PORT="${SERVE_PORT-5173}"
+  if [[ "${VIEWER_EXAMPLE:-0}" == 1 ]]; then
+    export SERVE_PORT="${EXAMPLE_PORT-8080}"
+  fi
+  export SERVE_PORT="${SERVE_PORT-5174}"
+  case "$SERVE_PORT" in
+    unix:*) viewer_fail "SERVE_PORT (unix: sockets are unsupported)" ;;
+    pipe:*) viewer_fail "SERVE_PORT (pipe: sockets are unsupported)" ;;
+  esac
   if [[ "$SERVE_PORT" =~ ^tcp://[A-Za-z0-9.-]+:([0-9]+)$ ]]; then
     viewer_port_valid "${BASH_REMATCH[1]}" || viewer_fail SERVE_PORT
   else

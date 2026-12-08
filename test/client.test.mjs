@@ -54,3 +54,27 @@ test('reports rejected credentials', { timeout: 6000 }, async t => {
   assert.match(errors[0], /auth/i);
   assert.equal(fake.authCount, 0);
 });
+
+test('stalled state recovers on valid frames and reconnects after a prolonged pause', { timeout: 30000 }, async t => {
+  const fake = await startFake({ key: 'fixture-key' });
+  const statuses = [];
+  const stop = connect({
+    origin: fake.origin, key: 'fixture-key',
+    onStatus: (status, detail) => statuses.push({ status, detail }),
+  });
+  t.after(async () => { stop(); await fake.close(); });
+  await until(() => statuses.at(-1)?.status === 'scene-ready');
+  fake.pause(true);
+  await delay(5600);
+  assert.equal(statuses.at(-1)?.status, 'stalled');
+  fake.malformed();
+  assert.match(statuses.at(-1).detail, /stopped sending updates/);
+  fake.pause(false);
+  await until(() => statuses.at(-1)?.status === 'scene-ready');
+  fake.pause(true);
+  await delay(15800);
+  assert.ok(statuses.some(({ status, detail }) => status === 'ended' && /stream ended/.test(detail)));
+  assert.equal(fake.authCount, 2);
+  fake.pause(false);
+  await until(() => statuses.at(-1)?.status === 'scene-ready');
+});

@@ -1,6 +1,8 @@
 # MuJoCo Web ビューアー
 
-[English](../README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md)
+[English](../README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
+実行中の MuJoCo シミュレーションをブラウザーで表示します。
 
 ## 仕組み
 
@@ -8,47 +10,85 @@
 
 ## クイックスタート
 
-シミュレーターの `stream` サービスを起動し、同じネットワークで次を実行します。
+先に配信を開始し、ビューアーをビルドして実行します。http://localhost:5174 を開きます。ドラッグで視点を回転し、スクロールで拡大・縮小します。描画が始まると接続の表示が消え、更新が止まると再表示されます。
 
 ```bash
-docker build --target runtime -t mujoco-web-viewer .
-docker run --rm --network host -e MJ_WS_HOST=127.0.0.1 -e MJ_WS_PORT=9010 mujoco-web-viewer
+just docker build
+just docker run -t runtime -d
 ```
 
-`http://localhost:5173` を開きます。ブラウザーからシミュレーターのアドレスに接続できる必要があります。ドラッグで視点を回転し、スクロールで拡大・縮小できます。画面には接続状態と破棄した異常フレーム数が表示されます。
+## 公開イメージ
+
+初回リリースの公開後、固定バージョンを取得して実行できます。シミュレーターを stream でバックグラウンド起動すると、ホストネットワークでプロジェクト別のビューアーが起動し、停止時に削除されます。`MJ_VIEWER_IMAGE` でイメージを変更し、`MJ_SKIP_STREAM_POST_RUN=1` で起動を省略し、`POST_RUN_DRYRUN=1` で起動コマンドを確認できます。配信ホスト、ポート、認証キーはフックが渡し、既存の `config/host.yaml` を読み取り専用でマウントします。
+
+| Git tag | GHCR image |
+| --- | --- |
+| `v0.1.0` | `ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0` |
+
+```bash
+docker pull ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+```
 
 ## 設定
 
-| 変数 | 既定値 | 用途 |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `MJ_WS_HOST` | `127.0.0.1` | シミュレーターの IPv4 アドレスまたは DNS 名 |
-| `MJ_WS_PORT` | `9010` | HTTP と WebSocket の共通ポート |
-| `MJ_WS_AUTH_KEY` | 空 | WebSocket の認証キー |
-| `SERVE_PORT` | `5173` | 静的ファイルサーバーのポート |
+| `MJ_WS_HOST` | `127.0.0.1` | シミュレーターのホスト |
+| `MJ_WS_PORT` | `9010` | HTTP と WebSocket のポート |
+| `MJ_WS_AUTH_KEY` | `—` | WebSocket キー、A–Z a–z 0–9 . _ ~ - の最大 256 文字 |
+| `SERVE_PORT` | `5174` | ビューアーの TCP ポートまたは tcp://host:port |
+| `EXAMPLE_PORT` | `8080` | サンプルの TCP ポートまたは tcp://host:port |
+| `VIEWER_HOST_CONFIG` | `/etc/host.yaml` | ホスト YAML のパス |
+| `VIEWER_APP_DIR` | `/app` | ローカルテスト用アセットのルート |
+| `VIEWER_EXAMPLE` | `0` | サンプルイメージの内部スイッチ |
+| `HOME` | `/home/user` | コンテナーユーザーのホーム |
+| `NO_UPDATE_CHECK` | `1` | 静的サーバーの更新確認を無効化 |
+| `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | テストイメージ内の Chromium の場所 |
 
-`/etc/host.yaml` の `network.public_ip` でホストを上書きできます。本番ビルドは起動時に設定を埋め込み、URL のクエリを無視します。バンドルを取得できる利用者は認証キーも読み取れるため、キーを使う場合は静的サーバーへのアクセスを制限してください。
+マウントしたホスト YAML の `network.public_ip` で配信ホストを上書きできます。ポートは環境変数で指定します。 [host.yaml.example](../config/host.yaml.example)
 
 ## 複数インスタンス
 
-ビューアーごとに異なる `SERVE_PORT` を指定します。ブラウザーは起動時に指定されたシミュレーターへ直接接続します。
+ビューアーごとにプロジェクトと作業ディレクトリを分け、各 `setup.local.toml` に `[project].name` を設定します。環境変数で配信ポートとビューアーポートを分けます。必要に応じて各 URL を個別の iframe に埋め込めます。
 
 ## 互換性
 
-プロトコルは `mjviz.v1`、MuJoCo は 3.12.0 です。ブラウザーには WebGL 2 が必要です。
+| 構成要素 | 要件 |
+| --- | --- |
+| プロトコル | mjviz.v1 |
+| MuJoCo エンジンと WASM | 3.12.0 |
+| ブラウザー | WebGL2、Chromium で検証済み |
+
+## 既知の制約
+
+プロトコルと WASM のバージョンは固定です。未対応の MJCF ジオメトリは省略されます。配信バンドルを取得できるユーザーは認証キーを読み取れます。ブラウザーからビューアーとシミュレーターにアクセスできる必要があります。
+
+## トラブルシューティング
+
+接続拒否やタイムアウトの場合は、シミュレーターの稼働と `/healthz`、ブラウザーからのホストとポートへの到達性を確認します。リモートのブラウザーにはマウントした YAML で `network.public_ip` を指定します。起動時の終了コード 1 は環境変数や YAML の不備を示します。コンテナーログと F12 の開発者コンソールを確認します。
+
+## サンプル
+
+ビューアーを組み込んだサンプルを試せます。 [README](../examples/embedded-site-demo/README.ja.md)
+
+## スモークテスト
+
+```bash
+npm ci
+npm test
+bash script/ci/runtime_boot_smoke.sh
+docker build --target e2e-test .
+```
 
 ## CI とリリース
 
-CI はコミットの帰属、Docker ビルド、テストストリームに対する Chromium を検証します。リリースタグでランタイムイメージを GHCR に公開します。
+Chromium で実際の配信映像の動きを確認します。main 上のバージョンタグで GitHub Release と対応する GHCR イメージが公開されます。イメージの再公開には、既存のリリースタグを選んでワークフローを手動実行します。
 
-### PR チェックリスト
-
-- [ ] 実際のシミュレーターのストリームを起動し、ローカルで `MJ_REAL_ORIGIN="http://127.0.0.1:$MJ_WS_PORT" bash script/ci/record_demo.sh` を実行します。
-- [ ] `gh pr create --attach` または `gh pr edit --attach` で `.demo-artifacts/demo.mp4` を添付し、PR にシミュレーターとモデルを記載します。
+実際のシミュレーター映像と停止・再開時の表示をローカルで録画し、MP4 を PR に埋め込みます。録画のチェックリストを参照してください。 [TEST.md](test/TEST.md#pr-checklist)
 
 ## 開発とテスト
 
-Node.js 24 で `npm ci`、`npm run dev`、`npm test` を実行します。開発モードは `host`、`port`、`authKey` のクエリを受け付けます。Chromium、コンテナー、デモ動画の手順は [TEST.md](test/TEST.md) を参照してください。
+Node.js 24 で `npm ci` と `npm run dev` を実行します。Vite の開発モードでは `host`、`port`、`authKey` のクエリを使えます。配布イメージは起動時の設定を使います。シミュレーターは共通の変換レイヤーが用意したアセットを使います。
 
-シミュレーターは共通の変換工程で生成された MJCF とアセットを使用し、ビューアーはそれらをシミュレーターから取得します。
-
-[変更履歴](changelog/CHANGELOG.md) · [組織設定](ORG_SETUP.md)
+[TEST.md](test/TEST.md) · [CHANGELOG](changelog/CHANGELOG.md) · [ORG_SETUP](ORG_SETUP.md)

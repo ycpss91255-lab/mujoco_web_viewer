@@ -31,6 +31,7 @@ gpu_runtime = "auto"
 dri_groups = "auto"
 
 [lifecycle]
+init = true
 restart = "unless-stopped"
 
 [gui]
@@ -63,3 +64,8 @@ max_file = 3
 compress = true
 local_path = ""
 
+
+[environment]
+env_1 = "MJ_WS_HOST=127.0.0.1"
+env_2 = "MJ_WS_PORT=9010"
+env_3 = "SERVE_PORT=5174"

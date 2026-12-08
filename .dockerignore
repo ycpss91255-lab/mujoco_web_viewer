@@ -24,3 +24,6 @@ apps/scene-only/dist
 config/host.yaml
 
 .demo-artifacts/
+
+/simulator/
+/examples/embedded-site-demo/dist/

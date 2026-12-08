@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Embedded MuJoCo scene</title>
+  <style>
+    header, article { max-width: 68rem; margin: 1.5rem auto; padding-inline: 1rem; }
+    #scene-panel { position: relative; height: min(70vh, 40rem); border: 1px solid #46546c; }
+  </style>
+</head>
+<body>
+  <header><h1>MuJoCo simulation</h1></header>
+  <article>
+    <div id="scene-panel" data-scene aria-label="MuJoCo scene">
+      <aside class="overlay" aria-live="polite">
+        <div id="status" data-status="connecting">Connecting</div>
+        <div id="frames" hidden></div>
+      </aside>
+    </div>
+  </article>
+  <script type="module" src="../../apps/scene-only/main.js"></script>
+</body>
+</html>
