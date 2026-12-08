@@ -79,6 +79,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
   let socket;
   let controller;
   let retry;
+  let clearWatchdog = () => {};
   let backoff = 250;
   let stopped = false;
   let state;
@@ -94,6 +95,27 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
     let ready = false;
     let readyReported = false;
     let errorReported = false;
+    let stallTimer;
+    let endTimer;
+    clearWatchdog = () => {
+      clearTimeout(stallTimer);
+      clearTimeout(endTimer);
+    };
+
+    function watchFrames() {
+      clearWatchdog();
+      const stallDelay = Math.max(5000, 50000 / hello.rate_hz);
+      stallTimer = setTimeout(() => {
+        readyReported = false;
+        onStatus('stalled', 'MuJoCo stopped sending updates — waiting…');
+      }, stallDelay);
+      endTimer = setTimeout(() => {
+        errorReported = true;
+        onStatus('ended', 'MuJoCo stream ended');
+        connection.close();
+      }, Math.max(15000, stallDelay + 10000));
+    }
+
     const timeout = setTimeout(() => fail('Timed out waiting for mjviz hello'), 8000);
 
     function fail(message) {
@@ -143,6 +165,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
           if (!hello) {
             hello = validateHello(value);
             clearTimeout(timeout);
+            watchFrames();
             onStatus('connected');
             void selectModel(hello.model_sha256, false);
           } else if (value?.type === 'model_changed' && validHash(value.model_sha256) &&
@@ -162,6 +185,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
         onMalformed(++malformed);
         return;
       }
+      watchFrames();
       data.qpos.set(frame.qpos);
       data.mocap_pos.set(frame.mocapPos);
       data.mocap_quat.set(frame.mocapQuat);
@@ -175,6 +199,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
     });
     connection.addEventListener('close', ({ code }) => {
       clearTimeout(timeout);
+      clearWatchdog();
       if (stopped) return;
       controller?.abort();
       if (code === 4401) {
@@ -191,6 +216,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
   return () => {
     stopped = true;
     clearTimeout(retry);
+    clearWatchdog();
     controller?.abort();
     socket?.close();
     dispose(state);

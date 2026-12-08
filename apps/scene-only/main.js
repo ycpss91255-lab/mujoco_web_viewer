@@ -5,13 +5,15 @@ import './style.css';
 
 const labels = {
   connecting: 'Connecting', connected: 'Connected', 'scene-ready': 'Scene ready',
-  disconnected: 'Disconnected', error: 'Error',
+  disconnected: 'Disconnected', error: 'Error', stalled: 'Stalled', ended: 'Reconnecting',
 };
 const status = document.querySelector('#status');
 const frames = document.querySelector('#frames');
 
 function showStatus(state, detail) {
   status.dataset.status = state;
+  status.hidden = state === 'scene-ready';
+  status.parentElement.hidden = status.hidden && frames.hidden;
   status.textContent = detail ? `${labels[state]} · ${detail}` : labels[state];
 }
 
@@ -82,6 +84,7 @@ function start() {
     origin: `${location.protocol}//${host}:${port}`, key, onStatus: showStatus,
     onMalformed(count) {
       frames.hidden = false;
+      status.parentElement.hidden = false;
       frames.textContent = `Dropped frames ${count}`;
     },
     onModel(geoms) {
