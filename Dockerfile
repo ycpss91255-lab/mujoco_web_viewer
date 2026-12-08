@@ -70,3 +70,17 @@ FROM runtime AS runtime-test
 COPY script/ci/serve-smoke.sh script/ci/runtime-tools.sh /tmp/
 RUN bash /tmp/runtime-tools.sh
 RUN bash /tmp/serve-smoke.sh
+
+FROM runtime AS e2e-test
+ARG USER_NAME=user
+USER root
+COPY --from=scene-build /src/node_modules /test-deps/node_modules
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
+RUN node /test-deps/node_modules/playwright/cli.js install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /test-deps
+COPY test/e2e test/e2e
+COPY test/fake-server.mjs test/
+COPY test/fixtures test/fixtures
+USER ${USER_NAME}
+RUN VIEWER_IN_IMAGE=1 node test/e2e/scene.mjs

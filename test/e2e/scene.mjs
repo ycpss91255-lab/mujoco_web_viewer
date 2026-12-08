@@ -12,6 +12,11 @@ import { startRuntime } from './runtime.mjs';
 
 const recording = process.env.RECORD_DEMO === '1';
 const external = process.env.MJ_REAL_ORIGIN;
+const demoPid = Number(process.env.MJ_DEMO_PID);
+if (recording) {
+  assert.ok(external, 'Recording requires MJ_REAL_ORIGIN');
+  assert.ok(Number.isSafeInteger(demoPid) && demoPid > 1, 'Recording requires MJ_DEMO_PID');
+}
 const key = external ? (process.env.MJ_WS_AUTH_KEY ?? '') : 'chromium-contract';
 const fake = external ? null : await startFake({ key });
 const source = new URL(external ?? fake.origin);
@@ -34,7 +39,11 @@ try {
     const runtime = await startRuntime(image, basename(target), env);
     closeServer = () => runtime.close();
   } else {
-    localServer = spawn('bash', ['script/ci/serve-local.sh', target], { env, stdio: 'inherit' });
+    const command = process.env.VIEWER_IN_IMAGE === '1'
+      ? ['/usr/local/lib/base/entrypoint.sh', 'node', '/app/node_modules/serve/build/main.js',
+        '--config', '/app/serve.json', '--no-port-switching', '--listen', env.SERVE_PORT, '/app/dist']
+      : ['bash', 'script/ci/serve-local.sh', target];
+    localServer = spawn(command[0], command.slice(1), { env, stdio: 'inherit' });
     localServer.on('error', error => { localServerError = error; });
     const exited = new Promise(resolve => localServer.once('close', resolve));
     closeServer = async () => {
@@ -81,6 +90,12 @@ try {
     }
     assert.ok(Math.max(...positions) - Math.min(...positions) > 40, 'Pendulum did not move on screen');
     assert.equal(fake.authCount, 1);
+    fake.pause(true);
+    await page.getByText('Stalled · MuJoCo stopped sending updates — waiting…', { exact: true })
+      .waitFor({ timeout: 6500 });
+    fake.pause(false);
+    await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#status').isHidden(), true);
     fake.malformed();
     await page.getByText('Dropped frames 1', { exact: true }).waitFor();
     fake.reload();
@@ -110,8 +125,16 @@ try {
     const demo = await context.newPage();
     await demo.goto(url);
     await demo.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
-    if (fake) orangeCenter(await screenshot(demo));
-    await delay(10000);
+    await delay(2300);
+    process.kill(demoPid, 'SIGSTOP');
+    try {
+      await demo.locator('[data-status="stalled"]').waitFor({ timeout: 6500 });
+      await delay(1100);
+    } finally {
+      process.kill(demoPid, 'SIGCONT');
+    }
+    await demo.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
+    await delay(2400);
     const video = demo.video();
     await context.close();
     await video.saveAs(join(process.env.VIEWER_CAPTURE_DIR ?? '.demo-artifacts', 'demo.webm'));

@@ -35,8 +35,9 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-git -C "$root" ls-files -z | tar -C "$root" --null -T - -cf - | tar -C "$work" -xf -
-cd "$work"
+mkdir "$work/$project"
+git -C "$root" ls-files -z | tar -C "$root" --null -T - -cf - | tar -C "$work/$project" -xf -
+cd "$work/$project"
 port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
 expected=()
 {
@@ -57,9 +58,7 @@ expected=()
 # Use the image name resolved by the same setup wrapper used for deployment.
 image="$(sed -n 's/^DOCKER_HUB_USER=//p' .env.generated)/$(sed -n 's/^IMAGE_NAME=//p' .env.generated):runtime"
 [[ "$image" != /:* ]]
-docker build --target runtime --label owner=mujoco_web_viewer --tag "$project:runtime" .
-docker tag "$project:runtime" "$image"
-docker image rm "$project:runtime" >/dev/null
+docker build --target runtime --label owner=mujoco_web_viewer --tag "$image" .
 ./script/run.sh -t runtime -d
 cid="$(docker ps -aq --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=runtime)"
 [[ -n "$cid" ]]

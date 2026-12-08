@@ -33,7 +33,7 @@ test('workflow gates merge queue and releases on verification independently of P
 test('Chromium uses the supported Ubuntu image for the pinned Playwright version', () => {
   const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
   assert.equal(jobs['chromium-e2e']['runs-on'], 'ubuntu-24.04');
-  assert.ok(jobs['chromium-e2e'].steps.some(step => step.run?.includes('script/ci/e2e.sh')));
+  assert.ok(jobs['chromium-e2e'].steps.some(step => step.run?.includes('script/ci/real-stream.sh')));
 });
 
 test('rollup checks out the script before running it on a hosted runner', () => {
@@ -66,7 +66,7 @@ test('recording refuses to use the fake stream or skip the pause', t => {
   t.after(() => rmSync(work, { recursive: true, force: true }));
   writeFileSync(work + '/docker', '#!/bin/sh\necho unexpected-docker >&2\nexit 2\n', { mode: 0o755 });
   const recording = spawnSync('bash', ['script/ci/record_demo.sh'], {
-    encoding: 'utf8', env: { ...process.env, MJ_REAL_ORIGIN: '', MJ_DEMO_CONTAINER: '', PATH: work + ':' + process.env.PATH, VIEWER_IMAGE: '' },
+    encoding: 'utf8', env: { ...process.env, MJ_REAL_ORIGIN: '', MJ_DEMO_PID: '', PATH: work + ':' + process.env.PATH, VIEWER_IMAGE: '' },
   });
   assert.notEqual(recording.status, 0);
   assert.match(recording.stderr, /MJ_REAL_ORIGIN/);

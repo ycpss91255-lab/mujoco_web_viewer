@@ -38,6 +38,7 @@ jobs:
       image_name: mujoco_web_viewer
       merge_group_same_repo: 'true'
       build_runtime: true
+      extra_stages: e2e-test,example
 
   chromium-e2e:
     runs-on: ubuntu-24.04
@@ -52,10 +53,21 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ycpss91255-lab/mujoco
+          ref: 3cd31bc5e37369b853103efd83289de650a9a346
+          path: simulator
+          persist-credentials: false
+      - name: Install the simulator's stream dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mj-venv"
+          "$RUNNER_TEMP/mj-venv/bin/pip" install -r simulator/requirements.txt
+          echo "MJ_PYTHON=$RUNNER_TEMP/mj-venv/bin/python" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Render the streamed model in Chromium using software WebGL
-        run: bash script/ci/e2e.sh 2>&1 | tee "$RUNNER_TEMP/viewer-e2e.log"
+        run: bash script/ci/real-stream.sh simulator 2>&1 | tee "$RUNNER_TEMP/viewer-e2e.log"
         shell: bash
       - name: Upload browser and container logs
         if: failure()

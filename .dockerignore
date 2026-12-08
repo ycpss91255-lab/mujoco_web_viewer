@@ -24,3 +24,5 @@ apps/scene-only/dist
 config/host.yaml
 
 .demo-artifacts/
+
+/simulator/

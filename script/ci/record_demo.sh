@@ -2,6 +2,9 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
+: "${MJ_REAL_ORIGIN:?Set MJ_REAL_ORIGIN to the real simulator HTTP origin}"
+: "${MJ_DEMO_PID:?Set MJ_DEMO_PID to the local mj-up stream process PID}"
+
 out="$PWD/.demo-artifacts"
 mkdir -p "$out"
 capture="$(mktemp -d "$out/.capture.XXXXXX")"
