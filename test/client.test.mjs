@@ -55,6 +55,22 @@ test('reports rejected credentials', { timeout: 6000 }, async t => {
   assert.equal(fake.authCount, 0);
 });
 
+test('times out when an open socket never sends mjviz hello', { timeout: 12000 }, async t => {
+  const fake = await startFake({ key: 'fixture-key', silentHello: true });
+  let reportStatus;
+  const reported = new Promise(resolve => { reportStatus = resolve; });
+  const stop = connect({
+    origin: fake.origin, key: 'fixture-key',
+    onStatus(status, detail) {
+      if (status === 'error') reportStatus(detail);
+    },
+  });
+  t.after(async () => { stop(); await fake.close(); });
+  await until(() => fake.authCount === 1);
+  assert.equal(await reported, 'Timed out waiting for mjviz hello');
+  assert.equal(fake.manifestRequests, 0);
+});
+
 test('stalled state recovers on valid frames and reconnects after a prolonged pause', { timeout: 30000 }, async t => {
   const fake = await startFake({ key: 'fixture-key' });
   const statuses = [];
