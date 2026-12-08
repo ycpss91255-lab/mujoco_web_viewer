@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import test from 'node:test';
 import { parse } from 'yaml';
 
@@ -122,14 +122,14 @@ test('v0.1.0 resolves to its commit on main and manual publishing requires a Rel
   assert.equal(verify(main, 'v0.1.0', 'workflow_dispatch', '1').status, 0);
 });
 
-test('real-stream acceptance runs the physics producer without a native GL backend', t => {
-  const root = mkdtempSync('/tmp/mj-headless-test-');
+test('local real-stream recording uses the simulator launcher with native GL disabled', t => {
+  const root = mkdtempSync('/tmp/mj-launcher-test-');
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const probe = root + '/python';
-  writeFileSync(probe, '#!/bin/sh\nprintf "Simulator GL backend: %s\\n" "$MUJOCO_GL"\nexit 1\n',
+  mkdirSync(root + '/script');
+  writeFileSync(root + '/script/mj-up', '#!/bin/sh\nprintf "Launcher: %s %s\\n" "$*" "$MUJOCO_GL"\nexit 1\n',
     { mode: 0o755 });
   const result = spawnSync('bash', ['script/ci/real-stream.sh', root], {
-    encoding: 'utf8', env: { ...process.env, MJ_PYTHON: probe, MUJOCO_GL: 'egl' },
+    encoding: 'utf8', env: { ...process.env, MUJOCO_GL: 'egl' },
   });
-  assert.match(result.stdout, /Simulator GL backend: disable/);
+  assert.match(result.stdout, /Launcher: stream disable/);
 });
