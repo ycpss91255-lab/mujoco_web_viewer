@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import test from 'node:test';
 import { parse } from 'yaml';
 
@@ -44,4 +44,30 @@ test('rollup checks out the script before running it on a hosted runner', () => 
   assert.ok(checkout >= 0 && checkout < script, 'checkout must precede the rollup script');
   assert.equal(rollup.permissions.contents, 'read');
   assert.equal(rollup.steps[checkout].with['persist-credentials'], false);
+});
+
+test('build worker requires the browser and example stages', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
+  assert.deepEqual(jobs['call-docker-build'].with.extra_stages?.split(','), ['e2e-test', 'example']);
+  assert.match(readFileSync('Dockerfile', 'utf8'), /FROM runtime AS e2e-test/);
+});
+
+test('real-picture verification runs the pinned simulator on every CI ref', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
+  const e2e = jobs['chromium-e2e'];
+  assert.equal(e2e.if, undefined);
+  assert.ok(e2e.steps.some(step => step.with?.repository === 'ycpss91255-lab/mujoco' &&
+    /^[a-f0-9]{40}$/.test(step.with.ref)));
+  assert.ok(e2e.steps.some(step => step.run?.includes('real-stream.sh')));
+});
+
+test('recording refuses to use the fake stream or skip the pause', t => {
+  const work = mkdtempSync('/tmp/mj-record-test-');
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  writeFileSync(work + '/docker', '#!/bin/sh\necho unexpected-docker >&2\nexit 2\n', { mode: 0o755 });
+  const recording = spawnSync('bash', ['script/ci/record_demo.sh'], {
+    encoding: 'utf8', env: { ...process.env, MJ_REAL_ORIGIN: '', MJ_DEMO_CONTAINER: '', PATH: work + ':' + process.env.PATH, VIEWER_IMAGE: '' },
+  });
+  assert.notEqual(recording.status, 0);
+  assert.match(recording.stderr, /MJ_REAL_ORIGIN/);
 });
