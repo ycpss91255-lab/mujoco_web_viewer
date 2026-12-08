@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: ycpss91255-lab/mujoco
-          ref: 065da2adb3115e13b5d34b58a278fd5aefe1219e
+          ref: 245e3ec8b49963ca9db0b34155647e7f08d60016
           path: simulator
           persist-credentials: false
       - name: Build the pinned simulator stream image
