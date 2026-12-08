@@ -18,6 +18,10 @@ docker build --target example-test .
 bash script/ci/runtime_boot_smoke.sh
 ```
 
+`release_gate_workflow.bats` runs in `devel-test` with PyYAML. It checks the release dependencies, rollup and Chromium driver steps, and tag filters in `main.yaml`, then repeats the check on mutated copies.
+
+**What this cannot see.** The checker inspects one workflow, recognizes selected publishing signals and condition forms, and probes stable and RC tag filters. The browser test verifies the rendered picture. GitHub settings and the internals of called workflows and actions are outside this check.
+
 The in-image browser checks use an authenticated fixture to verify the configured dial target, ignored query overrides, slow initial and replacement model loads, stall recovery, and visible motion. The example check also locates the canvas in its scene panel. CI runs the deployment smoke on native Linux AMD64 and ARM64 runners. It creates an isolated compose project and checks the configured environment, index, process parentage and SIGTERM shutdown.
 
 The hosted real-stream check builds the pinned MuJoCo checkout's `stream` stage, starts the idle container, and runs `mj-up stream` in it. Chromium verifies that the bundled pendulum renders and moves. Reproduce the gate with the same simulator revision used by [the workflow](../../.github/workflows/main.yaml).
