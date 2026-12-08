@@ -8,6 +8,12 @@
 
 這個靜態網頁服務透過 `mjviz.v1` 連接 MuJoCo 模擬器。瀏覽器使用 MuJoCo 3.12.0 WASM 載入同一份 MJCF 與資產，以 `mj_kinematics` 套用串流中的關節與 mocap 狀態，再由 Three.js 繪製幾何物件。物理模擬由模擬器執行，檢視器容器不需要 GPU。
 
+## 先決條件
+
+- 支援 WebGL2 的瀏覽器。檢視器已在 Chromium 上測試。
+- 正在執行的 [MuJoCo 串流](https://github.com/ycpss91255-lab/mujoco)，並在瀏覽器可連線的位址提供 `mjviz.v1`。
+- 下方的容器指令需要支援主機網路模式的 Docker。若要從原始碼依「快速開始」的指令建置與執行，請安裝 `just` 和 Docker Compose v2。
+
 ## 快速開始
 
 先啟動模擬器串流，再建置及啟動檢視器。開啟 http://localhost:5174。拖曳可旋轉視角，捲動可縮放。開始繪製後狀態提示會隱藏，串流停滯時會重新出現。

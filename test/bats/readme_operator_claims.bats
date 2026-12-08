@@ -2,10 +2,10 @@
 
 @test "operator README sections match across four languages and document image settings" {
   sections=(
-    'How it works|Quick start|Released image|Configuration|Multi-instance|Compatibility|Known limitations|Troubleshooting|Examples|Smoke Tests|CI and releases|Development and tests'
-    '運作方式|快速開始|已發布映像|設定|多執行個體|相容性|已知限制|疑難排解|範例|冒煙測試|CI 與發布|開發與測試'
-    '工作原理|快速开始|已发布镜像|配置|多实例|兼容性|已知限制|故障排查|示例|冒烟测试|CI 与发布|开发和测试'
-    '仕組み|クイックスタート|公開イメージ|設定|複数インスタンス|互換性|既知の制約|トラブルシューティング|サンプル|スモークテスト|CI とリリース|開発とテスト'
+    'How it works|Prerequisites|Quick start|Released image|Configuration|Multi-instance|Compatibility|Known limitations|Troubleshooting|Examples|Smoke Tests|CI and releases|Development and tests'
+    '運作方式|先決條件|快速開始|已發布映像|設定|多執行個體|相容性|已知限制|疑難排解|範例|冒煙測試|CI 與發布|開發與測試'
+    '工作原理|前置条件|快速开始|已发布镜像|配置|多实例|兼容性|已知限制|故障排查|示例|冒烟测试|CI 与发布|开发和测试'
+    '仕組み|前提条件|クイックスタート|公開イメージ|設定|複数インスタンス|互換性|既知の制約|トラブルシューティング|サンプル|スモークテスト|CI とリリース|開発とテスト'
   )
   files=(README.md doc/README.zh-TW.md doc/README.zh-CN.md doc/README.ja.md)
   for i in "${!files[@]}"; do
