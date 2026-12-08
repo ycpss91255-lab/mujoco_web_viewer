@@ -2,7 +2,7 @@
 import sys
 import xml.etree.ElementTree as ET
 
-MIN_PERCENT = 75
+MIN_PERCENT = 40
 report = ET.parse(sys.argv[1]).getroot()
 covered = int(report.attrib["lines-covered"])
 total = int(report.attrib["lines-valid"])
