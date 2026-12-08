@@ -18,18 +18,19 @@ docker build --target example-test .
 bash script/ci/runtime_boot_smoke.sh
 ```
 
-The in-image browser checks use an authenticated fixture to verify auto-connect, ignored query overrides, stall recovery, and visible motion. The example check also locates the canvas in its scene panel. The deployment smoke creates an isolated compose project and checks the configured environment, index, process parentage and SIGTERM shutdown.
+The in-image browser checks use an authenticated fixture to verify the configured dial target, ignored query overrides, slow initial and replacement model loads, stall recovery, and visible motion. The example check also locates the canvas in its scene panel. CI runs the deployment smoke on native Linux AMD64 and ARM64 runners. It creates an isolated compose project and checks the configured environment, index, process parentage and SIGTERM shutdown.
 
-The real-stream acceptance check uses a checkout of the upstream MuJoCo simulator. Install its requirements into a virtual environment, then run its bundled pendulum with the viewer runtime.
+The hosted real-stream check builds the pinned MuJoCo checkout's `stream` stage, starts the idle container, and runs `mj-up stream` in it. Chromium verifies that the bundled pendulum renders and moves. Reproduce the gate with the same simulator revision used by [the workflow](../../.github/workflows/main.yaml).
 
 ```bash
-python3 -m venv /tmp/mj-viewer-venv
-/tmp/mj-viewer-venv/bin/pip install -r ../mujoco/requirements.txt
+docker build --build-arg TEST_TOOLS_IMAGE=test-tools:v0.43.0-rc9 --target stream -t mujoco-stream:viewer-ci <pinned-mujoco-checkout>
 npx playwright install --with-deps chromium
-MJ_PYTHON=/tmp/mj-viewer-venv/bin/python bash script/ci/real-stream.sh ../mujoco
+bash script/ci/real-stream-container.sh mujoco-stream:viewer-ci
 ```
 
-Set `VIEWER_IMAGE` to reuse an existing runtime image.
+When updating the pin, run `git ls-remote https://github.com/ycpss91255-lab/mujoco refs/heads/main`, replace the simulator checkout's `ref` in the `chromium-e2e` job and the expected SHA in `test/ci.test.mjs`, and rerun the real-stream check against that checkout before submitting the change.
+
+Set `VIEWER_IMAGE` to reuse an existing viewer runtime image.
 
 ## PR checklist
 
@@ -37,6 +38,8 @@ Set `VIEWER_IMAGE` to reuse an existing runtime image.
 - [ ] Attach the MP4 with the authenticated GitHub CLI. Reference `./demo.mp4` in the body, describe the model and its visible motion, and confirm the video plays inline.
 
 ```bash
+python3 -m venv /tmp/mj-viewer-venv
+/tmp/mj-viewer-venv/bin/pip install -r ../mujoco/requirements.txt
 RECORD_DEMO=1 MJ_PYTHON=/tmp/mj-viewer-venv/bin/python bash script/ci/real-stream.sh ../mujoco
 gh pr create --body-file pr-body.md --attach .demo-artifacts/demo.mp4
 ```
