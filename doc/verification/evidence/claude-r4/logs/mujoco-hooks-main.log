@@ -1,0 +1,15 @@
+### 3a --target=stream --detach (DRYRUN)
+docker pull ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+docker run --rm -d --name demo-mujoco-mjv-side --network=host --label owner=mujoco-viewer --label com.docker.compose.project=local-mujoco-side -e MJ_WS_HOST=127.0.0.1 -e MJ_WS_PORT=9010 -e SERVE_PORT=5174 ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+rc=0
+### 3b --target=stream -d (the argv the base wrapper treats as a devel CMD)
+1
+### 4a pull failure, no override
+Error response from daemon: manifest unknown
+[viewer] Could not pull ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0. Set MJ_VIEWER_IMAGE to an available MuJoCo viewer image.
+rc=17
+### 4b pull failure, override
+Error response from daemon: manifest unknown
+[viewer] Could not pull my/viewer:local. Set MJ_VIEWER_IMAGE to an available MuJoCo viewer image.
+rc=17
+### viewer run attempted after pull failure: 0

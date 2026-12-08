@@ -1,0 +1,136 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.25kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#2 DONE 0.3s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 453B done
+#3 DONE 0.0s
+
+#4 [sys 1/3] FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+#4 resolve docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 4.57kB done
+#5 DONE 0.0s
+
+#6 [devel-base 6/6] RUN npm ci --no-audit --no-fund
+#6 CACHED
+
+#7 [scene-build 3/4] COPY script/ci/prepare-dist.sh script/ci/
+#7 CACHED
+
+#8 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
+#8 CACHED
+
+#9 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "/home/user" -m node     && install -d -o "user" -g "user" "/home/user/work"
+#9 CACHED
+
+#10 [devel-base 1/6] WORKDIR /src
+#10 CACHED
+
+#11 [devel-base 2/6] RUN chown "user:user" /src
+#11 CACHED
+
+#12 [sys 3/3] WORKDIR /home/user/work
+#12 CACHED
+
+#13 [devel-base 4/6] COPY --chown=user:user packages/mj-core/package.json packages/mj-core/
+#13 CACHED
+
+#14 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
+#14 CACHED
+
+#15 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
+#15 CACHED
+
+#16 [scene-build 1/4] COPY --chown=user:user packages/mj-core packages/mj-core
+#16 CACHED
+
+#17 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#17 CACHED
+
+#18 [runtime 5/8] COPY config/serve.json /app/serve.json
+#18 CACHED
+
+#19 [runtime 1/8] COPY --from=server-deps /server/node_modules /app/node_modules
+#19 CACHED
+
+#20 [runtime 3/8] COPY --from=scene-build /src/templates /app/templates
+#20 CACHED
+
+#21 [server-deps 3/3] RUN npm ci --omit=dev --workspaces=false --no-audit --no-fund
+#21 CACHED
+
+#22 [runtime 7/8] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#22 CACHED
+
+#23 [runtime 6/8] COPY --chmod=0755 script/entrypoint.sh /entrypoint.sh
+#23 CACHED
+
+#24 [server-deps 2/3] COPY package.json package-lock.json ./
+#24 CACHED
+
+#25 [runtime 2/8] COPY --from=scene-build --chown=user:user /src/apps/scene-only/dist /app/dist
+#25 CACHED
+
+#26 [server-deps 1/3] WORKDIR /server
+#26 CACHED
+
+#27 [runtime 4/8] COPY script/read-host-config.mjs /app/script/
+#27 CACHED
+
+#28 [runtime 8/8] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#28 CACHED
+
+#29 [example-build 1/2] COPY --chown=user:user examples/embedded-site-demo examples/embedded-site-demo
+#29 DONE 0.1s
+
+#30 [example-build 2/2] RUN node node_modules/vite/bin/vite.js build examples/embedded-site-demo     && bash script/ci/prepare-dist.sh examples/embedded-site-demo/dist /src/example-templates
+#30 ...
+
+#31 [example 1/3] RUN rm -rf /app/dist /app/templates
+#31 DONE 0.5s
+
+#30 [example-build 2/2] RUN node node_modules/vite/bin/vite.js build examples/embedded-site-demo     && bash script/ci/prepare-dist.sh examples/embedded-site-demo/dist /src/example-templates
+#30 0.886 vite v7.3.8 building client environment for production...
+#30 0.940 transforming...
+#30 1.584 [plugin vite:resolve] Module "module" has been externalized for browser compatibility, imported by "/src/node_modules/@mujoco/mujoco/mujoco.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+#30 2.349 ✓ 14 modules transformed.
+#30 2.477 rendering chunks...
+#30 2.691 computing gzip size...
+#30 2.902 dist/index.html                        0.87 kB │ gzip:     0.51 kB
+#30 2.902 dist/assets/mujoco-Bp43jdDU.wasm  10,125.42 kB │ gzip: 2,512.09 kB
+#30 2.903 dist/assets/index-BZUWdKwK.css         0.49 kB │ gzip:     0.33 kB
+#30 2.903 dist/assets/mujoco-Cm_bPqDr.js         0.06 kB │ gzip:     0.08 kB
+#30 2.903 dist/assets/index-D6Mp0KtY.js        636.69 kB │ gzip:   171.01 kB
+#30 2.903
+#30 2.903 (!) Some chunks are larger than 500 kB after minification. Consider:
+#30 2.903 - Using dynamic import() to code-split the application
+#30 2.903 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+#30 2.903 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+#30 2.903 ✓ built in 2.00s
+#30 DONE 3.1s
+
+#32 [example 2/3] COPY --from=example-build --chown=user:user /src/examples/embedded-site-demo/dist /app/dist
+#32 DONE 0.1s
+
+#33 [example 3/3] COPY --from=example-build /src/example-templates /app/templates
+#33 DONE 0.0s
+
+#34 exporting to image
+#34 exporting layers
+#34 exporting layers 0.4s done
+#34 exporting manifest sha256:3eb3567cc91ce031a9ff6a78fe50a17070a03d51f4ec08e1b29bb2ccae08ad16 0.0s done
+#34 exporting config sha256:62962d58582f94c4973ae00fccb969d05b2fba1926ce8fc9e5fcd3c4632296a8 0.0s done
+#34 exporting attestation manifest sha256:790018548821e9628922cdfedb23eb0d774e351f9cfbb83ed18d6bce87e92c32 0.0s done
+#34 exporting manifest list sha256:fdd7124bfe7c35c79359e6353c317904431b6cd947a87d10e66dc2dcec3c3e4f 0.0s done
+#34 naming to docker.io/parity-codex-679669/mujoco_web_viewer:example done
+#34 unpacking to docker.io/parity-codex-679669/mujoco_web_viewer:example
+#34 unpacking to docker.io/parity-codex-679669/mujoco_web_viewer:example 0.2s done
+#34 DONE 0.7s

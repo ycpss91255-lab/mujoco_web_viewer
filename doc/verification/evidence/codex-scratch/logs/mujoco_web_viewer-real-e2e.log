@@ -1,0 +1,18 @@
+db00170f2499f18de960c908648e80c820ab9bcc3372f753554b4513aa1a7eec
+curl: (7) Failed to connect to 127.0.0.1 port 46529 after 0 ms: Could not connect to server
+ok INFO  Accepting connections at http://127.0.0.1:42241
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 GET /
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 Returned 200 in 27 ms
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 GET /?host=invalid.invalid&port=1&authKey=wrong&MJ_WS_HOST=invalid.invalid
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 GET /assets/index-D6Mp0KtY.js
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 GET /assets/index-BZUWdKwK.css
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 Returned 200 in 3 ms
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 Returned 200 in 8 ms
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 GET /assets/mujoco-Cm_bPqDr.js
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 Returned 200 in 2 ms
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 GET /assets/mujoco-Bp43jdDU.wasm
+ HTTP  12/8/2026 1:08:28 AM 127.0.0.1 Returned 200 in 44 ms
+Chromium rendered nonblank, moving geoms from the configured stream
+
+ INFO  Gracefully shutting down. Please wait...

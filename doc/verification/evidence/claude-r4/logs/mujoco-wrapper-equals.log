@@ -1,0 +1,10 @@
+[setup] USER=cyc (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mujoco  WS=/tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap
+[dry-run] docker compose -p cyc-mujoco -f /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/compose.yaml --env-file /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/.env.generated up -d devel
+[dry-run] docker compose -p cyc-mujoco -f /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/compose.yaml --env-file /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/.env.generated exec devel --target=stream -d
+[dry-run] docker compose -p cyc-mujoco -f /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/compose.yaml --env-file /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/.env.generated down --remove-orphans -t 0
+rc=0
+--- -d first
+{"timestamp":"2026-12-08T03:20:26.658562Z","severity_text":"ERROR","severity_number":17,"body":"run_detach_cmd_rejected","attributes":{"service.name":"run","service.lang":"bash","code.filepath":"script/run.sh","code.lineno":482,"thread.id":"3903210","display":"-d/--detach does not accept a CMD (got: --target=stream). Use 'just docker exec -t devel --target=stream' to run a command inside a detached container."}}
+--- split
+[dry-run] docker compose -p cyc-mujoco -f /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/compose.yaml --env-file /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/.env.generated down
+[dry-run] docker compose -p cyc-mujoco -f /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/compose.yaml --env-file /tmp/claude-1000/s/679669791909/scratchpad/verify/claude-r4/mj-wrap/.env.generated up -d stream

@@ -1,0 +1,90 @@
+Checkout overrides are in /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/setup.local.toml
+./script/setup.sh "$@"
+{"timestamp":"2026-12-08T02:22:46.874735Z","severity_text":"WARN","severity_number":13,"body":"lifecycle_restart_invalid","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/.base/dist/script/docker/lib/compose_emit.sh","code.lineno":151,"thread.id":"23","display":"setup.toml:[lifecycle] restart is invalid (not one of no/always/unless-stopped/on-failure/on-failure:N), so the restart field is omitted (restart=)","restart":""}}
+{"timestamp":"2026-12-08T02:22:46.996397Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/.base/dist/script/docker/lib/deploy.sh","code.lineno":1018,"thread.id":"23","display":"[setup] config components provisioned (dev bind-mount / deploy bake): shell","count":"1"}}
+{"timestamp":"2026-12-08T02:22:47.310694Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/.base/dist/script/docker/lib/deploy.sh","code.lineno":1033,"thread.id":"23","display":"[setup] these files sit directly under /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/config/ and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
+{"timestamp":"2026-12-08T02:22:47.101530Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/.base/dist/script/docker/lib/setup_cmd.sh","code.lineno":2516,"thread.id":"23","display":".env / .env.generated / compose.yaml updated"}}
+[setup] USER=cyc (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mujoco-mujoco-69395d04b9cc  WS=/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws
+./script/run.sh "$@"
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/setup.toml
+[run]   local override: /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/setup.local.toml (overrides in: image, project)
+[run]   .env         : /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/.env
+[run]   compose.yaml : /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/compose.yaml
+[run] Identity
+[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   hardware     : x86_64
+[run]   image / tag  : cyc/mujoco-mujoco-69395d04b9cc
+[run]   project      : mujoco-mujoco-69395d04b9cc
+[run]   workspace    : /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws
+[run] Variables
+[run]   ${USER_NAME} = cyc
+[run]   ${USER_UID}  = 1000
+[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GID}  = 1000
+[run]   ${WS_PATH}   = /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = string:mujoco
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = off
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [environment]
+[run]     env_8 = PYTHONPATH=/home/${USER_NAME}/work/framework:/opt/mujoco
+[run]   [security]
+[run]     privileged = false
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = /home/${USER_NAME}/work
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/ros/log
+[run]     target = /home/${USER_NAME}/.ros/log
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : true
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+ Container mujoco-mujoco-69395d04b9cc-stream-1 Creating
+ Container mujoco-mujoco-69395d04b9cc-stream-1 Created
+ Container mujoco-mujoco-69395d04b9cc-stream-1 Starting
+ Container mujoco-mujoco-69395d04b9cc-stream-1 Started
+5de100e0aa229133d04a29431e10ccf5aed39e9dab1d2e5f9bda03568bc64457
+UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD
+cyc                 2495940             2495839             2                   10:22               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
+cyc                 2495982             2495940             0                   10:22               ?                   00:00:00            sleep infinity
+curl: (7) Failed to connect to 127.0.0.1 port 52719 after 0 ms: Could not connect to server
+viewer HTTP 200
+curl: (7) Failed to connect to 127.0.0.1 port 48961 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 48961 after 0 ms: Could not connect to server
+okmjviz.v1 qpos changed over 0.252 sim seconds
+./script/stop.sh "$@"
+ Container mujoco-mujoco-69395d04b9cc-stream-1 Stopping
+ Container mujoco-mujoco-69395d04b9cc-stream-1 Stopped
+ Container mujoco-mujoco-69395d04b9cc-stream-1 Removing
+ Container mujoco-mujoco-69395d04b9cc-stream-1 Removed
+{"timestamp":"2026-12-08T02:23:04.694588Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"2630","display":"scoped reclaim: 14 labelled network(s); keeping 13 whose checkout still exists, 0 with a container attached, 1 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"14","live":"13","attached":"0","young":"1","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T02:23:06.306098Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-rv/parity_r3_ws/src/mujoco/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"2630","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
+compose and viewer containers removed

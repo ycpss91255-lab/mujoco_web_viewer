@@ -1,0 +1,19 @@
+ INFO  Accepting connections at http://127.0.0.1:41561
+ HTTP  12/8/2026 2:22:41 AM 127.0.0.1 GET /
+ HTTP  12/8/2026 2:22:41 AM 127.0.0.1 Returned 200 in 46 ms
+ HTTP  12/8/2026 2:22:42 AM 127.0.0.1 GET /?host=invalid.invalid&port=1&authKey=wrong&MJ_WS_HOST=invalid.invalid
+ HTTP  12/8/2026 2:22:42 AM 127.0.0.1 Returned 200 in 2 ms
+ HTTP  12/8/2026 2:22:42 AM 127.0.0.1 GET /assets/index-Baw_KTfC.js
+ HTTP  12/8/2026 2:22:42 AM 127.0.0.1 GET /assets/index-BZUWdKwK.css
+ HTTP  12/8/2026 2:22:42 AM 127.0.0.1 Returned 200 in 5 ms
+ HTTP  12/8/2026 2:22:42 AM 127.0.0.1 Returned 200 in 17 ms
+After 16.5 seconds the viewer still reports connected during model loading
+ HTTP  12/8/2026 2:22:59 AM 127.0.0.1 GET /assets/mujoco-Cm_bPqDr.js
+ HTTP  12/8/2026 2:22:59 AM 127.0.0.1 Returned 200 in 2 ms
+ HTTP  12/8/2026 2:22:59 AM 127.0.0.1 GET /assets/mujoco-Bp43jdDU.wasm
+ HTTP  12/8/2026 2:22:59 AM 127.0.0.1 Returned 200 in 81 ms
+After 16.5 seconds the viewer still reports connected during model loading
+Chromium rendered nonblank, moving geoms from the configured stream
+
+ INFO  Gracefully shutting down. Please wait...
+exit=0

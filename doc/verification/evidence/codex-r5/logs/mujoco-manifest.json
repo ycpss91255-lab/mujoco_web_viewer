@@ -1,0 +1,1 @@
+{"protocol": "mjviz.v1", "mujoco_version": "3.12.0", "entry": "pendulum.xml", "files": ["meshes/bob.obj", "pendulum.xml"], "model_sha256": "75cd6b600344b349d4deb5afaf8b259ff208118a52cc7f36426f739f0b087895"}

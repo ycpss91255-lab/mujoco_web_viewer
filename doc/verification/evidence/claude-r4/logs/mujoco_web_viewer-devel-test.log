@@ -1,0 +1,493 @@
+#0 building with "rootless" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.25kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/test-tools:v0.43.0-rc9
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#3 DONE 0.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 453B done
+#4 DONE 0.0s
+
+#5 [kcov-builder 1/2] FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f 0.0s done
+#5 DONE 0.0s
+
+#6 [test-tools-stage 1/1] FROM docker.io/library/test-tools:v0.43.0-rc9@sha256:da0e78043566654d8a427cdedb219399b9cccf3f47317f2bb453254d4101393f
+#6 resolve docker.io/library/test-tools:v0.43.0-rc9@sha256:da0e78043566654d8a427cdedb219399b9cccf3f47317f2bb453254d4101393f 0.0s done
+#6 CACHED
+
+#7 [kcov-builder 2/2] RUN apt-get update &&     apt-get install -y --no-install-recommends         cmake make g++ binutils-dev libiberty-dev libcurl4-openssl-dev         libssl-dev libdw-dev libelf-dev zlib1g-dev python3 git ca-certificates &&     git clone --depth 1 -b "v43"         https://github.com/SimonKagstrom/kcov /tmp/kcov &&     cmake -S /tmp/kcov -B /tmp/kcov/build -DCMAKE_INSTALL_PREFIX=/usr/local &&     make -C /tmp/kcov/build -j4 &&     make -C /tmp/kcov/build install &&     apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/kcov
+#7 CACHED
+
+#8 [internal] load build context
+#8 transferring context: 177.57kB 0.0s done
+#8 DONE 0.0s
+
+#9 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
+#9 CACHED
+
+#10 [scene-build 3/4] COPY script/ci/prepare-dist.sh script/ci/
+#10 CACHED
+
+#11 [sys 3/3] WORKDIR /home/user/work
+#11 CACHED
+
+#12 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "/home/user" -m node     && install -d -o "user" -g "user" "/home/user/work"
+#12 CACHED
+
+#13 [devel-base 4/6] COPY --chown=user:user packages/mj-core/package.json packages/mj-core/
+#13 CACHED
+
+#14 [devel-base 2/6] RUN chown "user:user" /src
+#14 CACHED
+
+#15 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
+#15 CACHED
+
+#16 [scene-build 1/4] COPY --chown=user:user packages/mj-core packages/mj-core
+#16 CACHED
+
+#17 [devel-base 1/6] WORKDIR /src
+#17 CACHED
+
+#18 [devel-base 6/6] RUN npm ci --no-audit --no-fund
+#18 CACHED
+
+#19 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
+#19 CACHED
+
+#20 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#20 CACHED
+
+#21 [devel-test  1/12] RUN apt-get update && apt-get install -y --no-install-recommends         libcurl4 libdw1 libelf1 python3 git     && rm -rf /var/lib/apt/lists/*
+#21 0.369 Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+#21 0.472 Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+#21 0.510 Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+#21 0.545 Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+#21 0.891 Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+#21 0.892 Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [390 kB]
+#21 1.453 Fetched 9428 kB in 1s (8124 kB/s)
+#21 1.453 Reading package lists...
+#21 1.865 Reading package lists...
+#21 2.287 Building dependency tree...
+#21 2.410 Reading state information...
+#21 2.534 The following additional packages will be installed:
+#21 2.535   git-man libbrotli1 libcurl3-gnutls liberror-perl libexpat1 libgdbm-compat4
+#21 2.535   libgdbm6 libgssapi-krb5-2 libk5crypto3 libkeyutils1 libkrb5-3
+#21 2.535   libkrb5support0 libldap-2.5-0 libncursesw6 libnghttp2-14 libnsl2 libperl5.36
+#21 2.535   libpsl5 libpython3-stdlib libpython3.11-minimal libpython3.11-stdlib
+#21 2.535   libreadline8 librtmp1 libsasl2-2 libsasl2-modules-db libsqlite3-0 libssh2-1
+#21 2.535   libssl3 libtirpc-common libtirpc3 media-types perl perl-modules-5.36
+#21 2.536   python3-minimal python3.11 python3.11-minimal readline-common
+#21 2.537 Suggested packages:
+#21 2.537   gettext-base git-daemon-run | git-daemon-sysvinit git-doc git-email git-gui
+#21 2.537   gitk gitweb git-cvs git-mediawiki git-svn gdbm-l10n krb5-doc krb5-user
+#21 2.537   sensible-utils perl-doc libterm-readline-gnu-perl
+#21 2.537   | libterm-readline-perl-perl make libtap-harness-archive-perl python3-doc
+#21 2.537   python3-tk python3-venv python3.11-venv python3.11-doc binutils
+#21 2.537   binfmt-support readline-doc
+#21 2.537 Recommended packages:
+#21 2.537   ca-certificates patch less ssh-client krb5-locales libldap-common libgpm2
+#21 2.537   publicsuffix libsasl2-modules netbase
+#21 2.702 The following NEW packages will be installed:
+#21 2.703   git git-man libbrotli1 libcurl3-gnutls libcurl4 libdw1 libelf1 liberror-perl
+#21 2.703   libexpat1 libgdbm-compat4 libgdbm6 libgssapi-krb5-2 libk5crypto3
+#21 2.703   libkeyutils1 libkrb5-3 libkrb5support0 libldap-2.5-0 libncursesw6
+#21 2.703   libnghttp2-14 libnsl2 libperl5.36 libpsl5 libpython3-stdlib
+#21 2.703   libpython3.11-minimal libpython3.11-stdlib libreadline8 librtmp1 libsasl2-2
+#21 2.703   libsasl2-modules-db libsqlite3-0 libssh2-1 libssl3 libtirpc-common libtirpc3
+#21 2.703   media-types perl perl-modules-5.36 python3 python3-minimal python3.11
+#21 2.704   python3.11-minimal readline-common
+#21 2.804 0 upgraded, 42 newly installed, 0 to remove and 6 not upgraded.
+#21 2.804 Need to get 28.2 MB of archives.
+#21 2.804 After this operation, 136 MB of additional disk space will be used.
+#21 2.804 Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 perl-modules-5.36 all 5.36.0-7+deb12u4 [2817 kB]
+#21 3.066 Get:2 http://deb.debian.org/debian bookworm/main amd64 libgdbm6 amd64 1.23-3 [72.2 kB]
+#21 3.068 Get:3 http://deb.debian.org/debian bookworm/main amd64 libgdbm-compat4 amd64 1.23-3 [48.2 kB]
+#21 3.107 Get:4 http://deb.debian.org/debian-security bookworm-security/main amd64 libperl5.36 amd64 5.36.0-7+deb12u4 [4208 kB]
+#21 3.257 Get:5 http://deb.debian.org/debian-security bookworm-security/main amd64 perl amd64 5.36.0-7+deb12u4 [239 kB]
+#21 3.260 Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2 [2040 kB]
+#21 3.289 Get:7 http://deb.debian.org/debian-security bookworm-security/main amd64 libpython3.11-minimal amd64 3.11.2-6+deb12u9 [821 kB]
+#21 3.307 Get:8 http://deb.debian.org/debian-security bookworm-security/main amd64 libexpat1 amd64 2.5.0-1+deb12u5 [108 kB]
+#21 3.309 Get:9 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11-minimal amd64 3.11.2-6+deb12u9 [2055 kB]
+#21 3.397 Get:10 http://deb.debian.org/debian bookworm/main amd64 python3-minimal amd64 3.11.2-1+b1 [26.3 kB]
+#21 3.398 Get:11 http://deb.debian.org/debian bookworm/main amd64 media-types all 10.0.0 [26.1 kB]
+#21 3.398 Get:12 http://deb.debian.org/debian bookworm/main amd64 libncursesw6 amd64 6.4-4 [134 kB]
+#21 3.400 Get:13 http://deb.debian.org/debian bookworm/main amd64 libkrb5support0 amd64 1.20.1-2+deb12u5 [33.2 kB]
+#21 3.401 Get:14 http://deb.debian.org/debian bookworm/main amd64 libk5crypto3 amd64 1.20.1-2+deb12u5 [79.7 kB]
+#21 3.402 Get:15 http://deb.debian.org/debian bookworm/main amd64 libkeyutils1 amd64 1.6.3-2 [8808 B]
+#21 3.403 Get:16 http://deb.debian.org/debian bookworm/main amd64 libkrb5-3 amd64 1.20.1-2+deb12u5 [332 kB]
+#21 3.409 Get:17 http://deb.debian.org/debian bookworm/main amd64 libgssapi-krb5-2 amd64 1.20.1-2+deb12u5 [135 kB]
+#21 3.411 Get:18 http://deb.debian.org/debian bookworm/main amd64 libtirpc-common all 1.3.3+ds-1 [14.0 kB]
+#21 3.441 Get:19 http://deb.debian.org/debian bookworm/main amd64 libtirpc3 amd64 1.3.3+ds-1 [85.2 kB]
+#21 3.449 Get:20 http://deb.debian.org/debian bookworm/main amd64 libnsl2 amd64 1.3.0-2 [39.5 kB]
+#21 3.450 Get:21 http://deb.debian.org/debian bookworm/main amd64 readline-common all 8.2-1.3 [69.0 kB]
+#21 3.452 Get:22 http://deb.debian.org/debian bookworm/main amd64 libreadline8 amd64 8.2-1.3 [166 kB]
+#21 3.457 Get:23 http://deb.debian.org/debian bookworm/main amd64 libsqlite3-0 amd64 3.40.1-2+deb12u2 [839 kB]
+#21 3.477 Get:24 http://deb.debian.org/debian-security bookworm-security/main amd64 libpython3.11-stdlib amd64 3.11.2-6+deb12u9 [1798 kB]
+#21 3.523 Get:25 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11 amd64 3.11.2-6+deb12u9 [575 kB]
+#21 3.537 Get:26 http://deb.debian.org/debian bookworm/main amd64 libpython3-stdlib amd64 3.11.2-1+b1 [9312 B]
+#21 3.537 Get:27 http://deb.debian.org/debian bookworm/main amd64 python3 amd64 3.11.2-1+b1 [26.3 kB]
+#21 3.538 Get:28 http://deb.debian.org/debian-security bookworm-security/main amd64 libbrotli1 amd64 1.0.9-2+deb12u1 [275 kB]
+#21 3.545 Get:29 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg-10+deb12u1 [20.5 kB]
+#21 3.545 Get:30 http://deb.debian.org/debian-security bookworm-security/main amd64 libsasl2-2 amd64 2.1.28+dfsg-10+deb12u1 [59.9 kB]
+#21 3.547 Get:31 http://deb.debian.org/debian bookworm/main amd64 libldap-2.5-0 amd64 2.5.13+dfsg-5 [183 kB]
+#21 3.552 Get:32 http://deb.debian.org/debian bookworm/main amd64 libnghttp2-14 amd64 1.52.0-1+deb12u3 [72.4 kB]
+#21 3.554 Get:33 http://deb.debian.org/debian bookworm/main amd64 libpsl5 amd64 0.21.2-1 [58.7 kB]
+#21 3.570 Get:34 http://deb.debian.org/debian bookworm/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2+b2 [60.8 kB]
+#21 3.576 Get:35 http://deb.debian.org/debian-security bookworm-security/main amd64 libssh2-1 amd64 1.10.0-3+deb12u1 [176 kB]
+#21 3.581 Get:36 http://deb.debian.org/debian bookworm/main amd64 libcurl3-gnutls amd64 7.88.1-10+deb12u15 [386 kB]
+#21 3.591 Get:37 http://deb.debian.org/debian bookworm/main amd64 liberror-perl all 0.17029-2 [29.0 kB]
+#21 3.592 Get:38 http://deb.debian.org/debian bookworm/main amd64 git-man all 1:2.39.5-0+deb12u3 [2053 kB]
+#21 3.643 Get:39 http://deb.debian.org/debian bookworm/main amd64 git amd64 1:2.39.5-0+deb12u3 [7264 kB]
+#21 3.828 Get:40 http://deb.debian.org/debian bookworm/main amd64 libcurl4 amd64 7.88.1-10+deb12u15 [392 kB]
+#21 3.837 Get:41 http://deb.debian.org/debian bookworm/main amd64 libelf1 amd64 0.188-2.1 [174 kB]
+#21 3.921 Get:42 http://deb.debian.org/debian bookworm/main amd64 libdw1 amd64 0.188-2.1 [235 kB]
+#21 4.030 debconf: delaying package configuration, since apt-utils is not installed
+#21 4.061 Fetched 28.2 MB in 1s (23.3 MB/s)
+#21 4.082 Selecting previously unselected package perl-modules-5.36.
+#21 4.082 (Reading database ...
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 6096 files and directories currently installed.)
+#21 4.088 Preparing to unpack .../0-perl-modules-5.36_5.36.0-7+deb12u4_all.deb ...
+#21 4.091 Unpacking perl-modules-5.36 (5.36.0-7+deb12u4) ...
+#21 4.516 Selecting previously unselected package libgdbm6:amd64.
+#21 4.517 Preparing to unpack .../1-libgdbm6_1.23-3_amd64.deb ...
+#21 4.525 Unpacking libgdbm6:amd64 (1.23-3) ...
+#21 4.580 Selecting previously unselected package libgdbm-compat4:amd64.
+#21 4.581 Preparing to unpack .../2-libgdbm-compat4_1.23-3_amd64.deb ...
+#21 4.585 Unpacking libgdbm-compat4:amd64 (1.23-3) ...
+#21 4.619 Selecting previously unselected package libperl5.36:amd64.
+#21 4.620 Preparing to unpack .../3-libperl5.36_5.36.0-7+deb12u4_amd64.deb ...
+#21 4.624 Unpacking libperl5.36:amd64 (5.36.0-7+deb12u4) ...
+#21 4.981 Selecting previously unselected package perl.
+#21 4.982 Preparing to unpack .../4-perl_5.36.0-7+deb12u4_amd64.deb ...
+#21 4.991 Unpacking perl (5.36.0-7+deb12u4) ...
+#21 5.036 Selecting previously unselected package libssl3:amd64.
+#21 5.037 Preparing to unpack .../5-libssl3_3.0.22-1~deb12u2_amd64.deb ...
+#21 5.040 Unpacking libssl3:amd64 (3.0.22-1~deb12u2) ...
+#21 5.159 Selecting previously unselected package libpython3.11-minimal:amd64.
+#21 5.160 Preparing to unpack .../6-libpython3.11-minimal_3.11.2-6+deb12u9_amd64.deb ...
+#21 5.164 Unpacking libpython3.11-minimal:amd64 (3.11.2-6+deb12u9) ...
+#21 5.275 Selecting previously unselected package libexpat1:amd64.
+#21 5.276 Preparing to unpack .../7-libexpat1_2.5.0-1+deb12u5_amd64.deb ...
+#21 5.279 Unpacking libexpat1:amd64 (2.5.0-1+deb12u5) ...
+#21 5.318 Selecting previously unselected package python3.11-minimal.
+#21 5.319 Preparing to unpack .../8-python3.11-minimal_3.11.2-6+deb12u9_amd64.deb ...
+#21 5.326 Unpacking python3.11-minimal (3.11.2-6+deb12u9) ...
+#21 5.463 Setting up libssl3:amd64 (3.0.22-1~deb12u2) ...
+#21 5.472 Setting up libpython3.11-minimal:amd64 (3.11.2-6+deb12u9) ...
+#21 5.484 Setting up libexpat1:amd64 (2.5.0-1+deb12u5) ...
+#21 5.493 Setting up python3.11-minimal (3.11.2-6+deb12u9) ...
+#21 5.960 Selecting previously unselected package python3-minimal.
+#21 5.960 (Reading database ...
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 8428 files and directories currently installed.)
+#21 5.966 Preparing to unpack .../00-python3-minimal_3.11.2-1+b1_amd64.deb ...
+#21 5.969 Unpacking python3-minimal (3.11.2-1+b1) ...
+#21 5.999 Selecting previously unselected package media-types.
+#21 6.000 Preparing to unpack .../01-media-types_10.0.0_all.deb ...
+#21 6.003 Unpacking media-types (10.0.0) ...
+#21 6.034 Selecting previously unselected package libncursesw6:amd64.
+#21 6.035 Preparing to unpack .../02-libncursesw6_6.4-4_amd64.deb ...
+#21 6.038 Unpacking libncursesw6:amd64 (6.4-4) ...
+#21 6.074 Selecting previously unselected package libkrb5support0:amd64.
+#21 6.075 Preparing to unpack .../03-libkrb5support0_1.20.1-2+deb12u5_amd64.deb ...
+#21 6.078 Unpacking libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+#21 6.109 Selecting previously unselected package libk5crypto3:amd64.
+#21 6.110 Preparing to unpack .../04-libk5crypto3_1.20.1-2+deb12u5_amd64.deb ...
+#21 6.113 Unpacking libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+#21 6.147 Selecting previously unselected package libkeyutils1:amd64.
+#21 6.148 Preparing to unpack .../05-libkeyutils1_1.6.3-2_amd64.deb ...
+#21 6.151 Unpacking libkeyutils1:amd64 (1.6.3-2) ...
+#21 6.180 Selecting previously unselected package libkrb5-3:amd64.
+#21 6.181 Preparing to unpack .../06-libkrb5-3_1.20.1-2+deb12u5_amd64.deb ...
+#21 6.184 Unpacking libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+#21 6.232 Selecting previously unselected package libgssapi-krb5-2:amd64.
+#21 6.234 Preparing to unpack .../07-libgssapi-krb5-2_1.20.1-2+deb12u5_amd64.deb ...
+#21 6.237 Unpacking libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+#21 6.271 Selecting previously unselected package libtirpc-common.
+#21 6.272 Preparing to unpack .../08-libtirpc-common_1.3.3+ds-1_all.deb ...
+#21 6.275 Unpacking libtirpc-common (1.3.3+ds-1) ...
+#21 6.304 Selecting previously unselected package libtirpc3:amd64.
+#21 6.305 Preparing to unpack .../09-libtirpc3_1.3.3+ds-1_amd64.deb ...
+#21 6.308 Unpacking libtirpc3:amd64 (1.3.3+ds-1) ...
+#21 6.341 Selecting previously unselected package libnsl2:amd64.
+#21 6.342 Preparing to unpack .../10-libnsl2_1.3.0-2_amd64.deb ...
+#21 6.345 Unpacking libnsl2:amd64 (1.3.0-2) ...
+#21 6.374 Selecting previously unselected package readline-common.
+#21 6.375 Preparing to unpack .../11-readline-common_8.2-1.3_all.deb ...
+#21 6.378 Unpacking readline-common (8.2-1.3) ...
+#21 6.409 Selecting previously unselected package libreadline8:amd64.
+#21 6.410 Preparing to unpack .../12-libreadline8_8.2-1.3_amd64.deb ...
+#21 6.413 Unpacking libreadline8:amd64 (8.2-1.3) ...
+#21 6.449 Selecting previously unselected package libsqlite3-0:amd64.
+#21 6.451 Preparing to unpack .../13-libsqlite3-0_3.40.1-2+deb12u2_amd64.deb ...
+#21 6.454 Unpacking libsqlite3-0:amd64 (3.40.1-2+deb12u2) ...
+#21 6.508 Selecting previously unselected package libpython3.11-stdlib:amd64.
+#21 6.509 Preparing to unpack .../14-libpython3.11-stdlib_3.11.2-6+deb12u9_amd64.deb ...
+#21 6.512 Unpacking libpython3.11-stdlib:amd64 (3.11.2-6+deb12u9) ...
+#21 6.650 Selecting previously unselected package python3.11.
+#21 6.651 Preparing to unpack .../15-python3.11_3.11.2-6+deb12u9_amd64.deb ...
+#21 6.654 Unpacking python3.11 (3.11.2-6+deb12u9) ...
+#21 6.686 Selecting previously unselected package libpython3-stdlib:amd64.
+#21 6.687 Preparing to unpack .../16-libpython3-stdlib_3.11.2-1+b1_amd64.deb ...
+#21 6.690 Unpacking libpython3-stdlib:amd64 (3.11.2-1+b1) ...
+#21 6.721 Setting up python3-minimal (3.11.2-1+b1) ...
+#21 6.848 Selecting previously unselected package python3.
+#21 6.848 (Reading database ...
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 8936 files and directories currently installed.)
+#21 6.854 Preparing to unpack .../00-python3_3.11.2-1+b1_amd64.deb ...
+#21 6.860 Unpacking python3 (3.11.2-1+b1) ...
+#21 6.893 Selecting previously unselected package libbrotli1:amd64.
+#21 6.894 Preparing to unpack .../01-libbrotli1_1.0.9-2+deb12u1_amd64.deb ...
+#21 6.897 Unpacking libbrotli1:amd64 (1.0.9-2+deb12u1) ...
+#21 6.934 Selecting previously unselected package libsasl2-modules-db:amd64.
+#21 6.936 Preparing to unpack .../02-libsasl2-modules-db_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+#21 6.939 Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg-10+deb12u1) ...
+#21 6.969 Selecting previously unselected package libsasl2-2:amd64.
+#21 6.970 Preparing to unpack .../03-libsasl2-2_2.1.28+dfsg-10+deb12u1_amd64.deb ...
+#21 6.973 Unpacking libsasl2-2:amd64 (2.1.28+dfsg-10+deb12u1) ...
+#21 7.006 Selecting previously unselected package libldap-2.5-0:amd64.
+#21 7.007 Preparing to unpack .../04-libldap-2.5-0_2.5.13+dfsg-5_amd64.deb ...
+#21 7.010 Unpacking libldap-2.5-0:amd64 (2.5.13+dfsg-5) ...
+#21 7.047 Selecting previously unselected package libnghttp2-14:amd64.
+#21 7.048 Preparing to unpack .../05-libnghttp2-14_1.52.0-1+deb12u3_amd64.deb ...
+#21 7.051 Unpacking libnghttp2-14:amd64 (1.52.0-1+deb12u3) ...
+#21 7.088 Selecting previously unselected package libpsl5:amd64.
+#21 7.089 Preparing to unpack .../06-libpsl5_0.21.2-1_amd64.deb ...
+#21 7.092 Unpacking libpsl5:amd64 (0.21.2-1) ...
+#21 7.126 Selecting previously unselected package librtmp1:amd64.
+#21 7.127 Preparing to unpack .../07-librtmp1_2.4+20151223.gitfa8646d.1-2+b2_amd64.deb ...
+#21 7.130 Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+#21 7.173 Selecting previously unselected package libssh2-1:amd64.
+#21 7.174 Preparing to unpack .../08-libssh2-1_1.10.0-3+deb12u1_amd64.deb ...
+#21 7.177 Unpacking libssh2-1:amd64 (1.10.0-3+deb12u1) ...
+#21 7.221 Selecting previously unselected package libcurl3-gnutls:amd64.
+#21 7.223 Preparing to unpack .../09-libcurl3-gnutls_7.88.1-10+deb12u15_amd64.deb ...
+#21 7.226 Unpacking libcurl3-gnutls:amd64 (7.88.1-10+deb12u15) ...
+#21 7.267 Selecting previously unselected package liberror-perl.
+#21 7.269 Preparing to unpack .../10-liberror-perl_0.17029-2_all.deb ...
+#21 7.272 Unpacking liberror-perl (0.17029-2) ...
+#21 7.304 Selecting previously unselected package git-man.
+#21 7.305 Preparing to unpack .../11-git-man_1%3a2.39.5-0+deb12u3_all.deb ...
+#21 7.312 Unpacking git-man (1:2.39.5-0+deb12u3) ...
+#21 7.399 Selecting previously unselected package git.
+#21 7.400 Preparing to unpack .../12-git_1%3a2.39.5-0+deb12u3_amd64.deb ...
+#21 7.409 Unpacking git (1:2.39.5-0+deb12u3) ...
+#21 7.744 Selecting previously unselected package libcurl4:amd64.
+#21 7.745 Preparing to unpack .../13-libcurl4_7.88.1-10+deb12u15_amd64.deb ...
+#21 7.748 Unpacking libcurl4:amd64 (7.88.1-10+deb12u15) ...
+#21 7.794 Selecting previously unselected package libelf1:amd64.
+#21 7.795 Preparing to unpack .../14-libelf1_0.188-2.1_amd64.deb ...
+#21 7.798 Unpacking libelf1:amd64 (0.188-2.1) ...
+#21 7.840 Selecting previously unselected package libdw1:amd64.
+#21 7.841 Preparing to unpack .../15-libdw1_0.188-2.1_amd64.deb ...
+#21 7.852 Unpacking libdw1:amd64 (0.188-2.1) ...
+#21 7.893 Setting up media-types (10.0.0) ...
+#21 7.904 Setting up libkeyutils1:amd64 (1.6.3-2) ...
+#21 7.913 Setting up libpsl5:amd64 (0.21.2-1) ...
+#21 7.921 Setting up libtirpc-common (1.3.3+ds-1) ...
+#21 7.932 Setting up libbrotli1:amd64 (1.0.9-2+deb12u1) ...
+#21 7.940 Setting up libsqlite3-0:amd64 (3.40.1-2+deb12u2) ...
+#21 7.949 Setting up libnghttp2-14:amd64 (1.52.0-1+deb12u3) ...
+#21 7.957 Setting up libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+#21 7.965 Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg-10+deb12u1) ...
+#21 7.974 Setting up perl-modules-5.36 (5.36.0-7+deb12u4) ...
+#21 7.982 Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2+b2) ...
+#21 7.990 Setting up libncursesw6:amd64 (6.4-4) ...
+#21 7.999 Setting up libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+#21 8.007 Setting up libsasl2-2:amd64 (2.1.28+dfsg-10+deb12u1) ...
+#21 8.015 Setting up git-man (1:2.39.5-0+deb12u3) ...
+#21 8.023 Setting up libssh2-1:amd64 (1.10.0-3+deb12u1) ...
+#21 8.031 Setting up libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+#21 8.040 Setting up libelf1:amd64 (0.188-2.1) ...
+#21 8.049 Setting up readline-common (8.2-1.3) ...
+#21 8.060 Setting up libgdbm6:amd64 (1.23-3) ...
+#21 8.068 Setting up libdw1:amd64 (0.188-2.1) ...
+#21 8.077 Setting up libreadline8:amd64 (8.2-1.3) ...
+#21 8.085 Setting up libldap-2.5-0:amd64 (2.5.13+dfsg-5) ...
+#21 8.093 Setting up libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+#21 8.102 Setting up libgdbm-compat4:amd64 (1.23-3) ...
+#21 8.110 Setting up libcurl4:amd64 (7.88.1-10+deb12u15) ...
+#21 8.119 Setting up libperl5.36:amd64 (5.36.0-7+deb12u4) ...
+#21 8.127 Setting up libtirpc3:amd64 (1.3.3+ds-1) ...
+#21 8.135 Setting up libcurl3-gnutls:amd64 (7.88.1-10+deb12u15) ...
+#21 8.143 Setting up perl (5.36.0-7+deb12u4) ...
+#21 8.161 Setting up libnsl2:amd64 (1.3.0-2) ...
+#21 8.169 Setting up libpython3.11-stdlib:amd64 (3.11.2-6+deb12u9) ...
+#21 8.177 Setting up liberror-perl (0.17029-2) ...
+#21 8.185 Setting up git (1:2.39.5-0+deb12u3) ...
+#21 8.201 Setting up libpython3-stdlib:amd64 (3.11.2-1+b1) ...
+#21 8.210 Setting up python3.11 (3.11.2-6+deb12u9) ...
+#21 8.695 Setting up python3 (3.11.2-1+b1) ...
+#21 8.707 running python rtupdate hooks for python3.11...
+#21 8.707 running python post-rtupdate hooks for python3.11...
+#21 8.773 Processing triggers for libc-bin (2.36-9+deb12u14) ...
+#21 DONE 9.0s
+
+#22 [devel-test  2/12] COPY --from=test-tools-stage /opt/bats /opt/bats
+#22 DONE 0.2s
+
+#23 [devel-test  3/12] COPY --from=kcov-builder /usr/local/bin/kcov /usr/local/bin/kcov
+#23 DONE 0.1s
+
+#24 [devel-test  4/12] COPY script/entrypoint.sh script/read-host-config.mjs script/
+#24 DONE 0.0s
+
+#25 [devel-test  5/12] COPY script/ci script/ci
+#25 DONE 0.0s
+
+#26 [devel-test  6/12] COPY test test
+#26 DONE 0.0s
+
+#27 [devel-test  7/12] COPY .github/workflows/main.yaml .github/workflows/main.yaml
+#27 DONE 0.0s
+
+#28 [devel-test  8/12] COPY README.md Dockerfile setup.toml ./
+#28 DONE 0.0s
+
+#29 [devel-test  9/12] COPY doc/README.*.md doc/
+#29 DONE 0.0s
+
+#30 [devel-test 10/12] COPY examples/embedded-site-demo/README*.md examples/embedded-site-demo/
+#30 DONE 0.0s
+
+#31 [devel-test 11/12] RUN npm test
+#31 0.409
+#31 0.409 > test
+#31 0.409 > node --test test/*.test.mjs
+#31 0.409
+#31 0.985 ✔ rollup requires success from all verification jobs (43.709205ms)
+#31 0.985 ✔ workflow gates merge queue and releases on verification independently of PR videos (16.890387ms)
+#31 0.985 ✔ Chromium uses the supported Ubuntu image for the pinned Playwright version (6.441602ms)
+#31 0.985 ✔ rollup checks out the script before running it on a hosted runner (5.527584ms)
+#31 0.985 ✔ build worker requires the browser and example stages (4.065257ms)
+#31 0.986 ✔ real-picture verification runs the pinned simulator on every CI ref (4.140688ms)
+#31 0.986 ✔ runtime deployment is required on native AMD64 and ARM64 runners (3.139519ms)
+#31 0.986 ✔ recording refuses to use the fake stream or skip the pause (7.043193ms)
+#31 0.986 ✔ v0.1.0 resolves to its commit on main and manual publishing requires a Release (99.790561ms)
+#31 0.986 ✔ local real-stream recording uses the simulator launcher with native GL disabled (282.141303ms)
+#31 1.035 ✔ authenticates, animates WASM geoms, replaces models and reconnects (500.103743ms)
+#31 1.056 ✔ reports rejected credentials (21.421176ms)
+#31 9.059 ✔ times out when an open socket never sends mjviz hello (8002.664644ms)
+#31 30.52 ✔ stalled state recovers on valid frames and reconnects after a prolonged pause (21462.215745ms)
+#31 30.54 ✔ owns a known container before starting it and removes it after a failed launch (1.439667ms)
+#31 30.54 ✔ removes exactly the started runtime when the test completes (0.244225ms)
+#31 30.54 ✔ manifest and hello reject incompatible versions, unsafe paths and invalid dimensions (1.07838ms)
+#31 30.54 ✔ little-endian state includes wrapped sequence and wxyz mocap quaternion (0.644232ms)
+#31 30.54 ✔ boot injection validates env and replaces all bundle markers (36.869277ms)
+#31 30.54 ℹ tests 19
+#31 30.54 ℹ suites 0
+#31 30.54 ℹ pass 19
+#31 30.54 ℹ fail 0
+#31 30.54 ℹ cancelled 0
+#31 30.54 ℹ skipped 0
+#31 30.54 ℹ todo 0
+#31 30.54 ℹ duration_ms 30097.360306
+#31 DONE 30.6s
+
+#32 [devel-test 12/12] RUN bash script/ci/shell-coverage.sh
+#32 0.980 call-docker-build=success
+#32 0.980 chromium-e2e=success
+#32 0.980 runtime-boot=success
+#32 0.980 verify-tag-on-main=failure == *\v\e\r\i\f\y\-\t\a\g\-\o\n\-\m\a\i\n\=\f\a\i\l\u\r\e* ]]
+#32 1.499 entrypoint: invalid host configuration == *\i\n\v\a\l\i\d\ \h\o\s\t\ \c\o\n\f\i\g\u\r\a\t\i\o\n* ]]
+#32 2.174 MJ_WS_PORT=9010
+#32 2.174 SERVE_PORT=5174 == *MJ_WS_HOST=127.0.0.1* ]]
+#32 2.175 MJ_WS_PORT=9010
+#32 2.175 SERVE_PORT=5174 == *MJ_WS_PORT=9010* ]]
+#32 2.175 MJ_WS_PORT=9010
+#32 2.175 SERVE_PORT=5174 == *SERVE_PORT=5174* ]]
+#32 2.601 1..13
+#32 2.601 ok 1 the shell coverage gate rejects incomplete and empty reports
+#32 2.601 ok 2 shell release helpers reject invalid versions and failed check results
+#32 2.601 ok 3 kcov registers unexecuted scripts and gates the expanded shell report
+#32 2.601 ok 4 entrypoint defaults to 5174 and renders again from the pristine bundle
+#32 2.601 ok 5 entrypoint rejects malformed settings and names unsupported transports
+#32 2.601 ok 6 network.public_ip takes precedence and a column-zero key is refused
+#32 2.601 ok 7 embedded example ships its own stage and localized setup instructions
+#32 2.601 ok 8 operator README sections match across four languages and document image settings
+#32 2.601 ok 9 an undocumented setting added to either image config source fails the README check
+#32 2.601 ok 10 deployment smoke requires every committed environment default
+#32 2.601 ok 11 deployment smoke removes its container when launch fails after creation
+#32 2.601 ok 12 runtime utility check rejects a tool reinstalled on PATH
+#32 2.601 ok 13 serve parentage rejects a shell without a Node serve child
+#32 2.620 Shell coverage 103/254 lines (40.6%)
+#32 DONE 2.7s
+
+#33 exporting to image
+#33 exporting layers
+#33 exporting layers 3.9s done
+#33 exporting manifest sha256:66060f66ce695dd5beae4a5a0abed78dc8a0d60acc05bc4dff25cc88ceaea2ac 0.0s done
+#33 exporting config sha256:c41cde511532f6291d8f2c559f02bca4122ddb4288e3a563f30205a0f178c122 0.0s done
+#33 exporting attestation manifest sha256:5a6ac2aafd639d9724fe227f8c2c023d70d4d844de3efba026a83d0bd04efce3 0.0s done
+#33 exporting manifest list sha256:5b6e1ba7eb0a6703afc7cb231a5efc239ae6725dc6d44331413b1a450db8a512 0.0s done
+#33 naming to docker.io/claude-r4verify/mujoco_web_viewer:devel-test done
+#33 unpacking to docker.io/claude-r4verify/mujoco_web_viewer:devel-test
+#33 unpacking to docker.io/claude-r4verify/mujoco_web_viewer:devel-test 2.0s done
+#33 DONE 6.0s

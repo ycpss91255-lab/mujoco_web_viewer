@@ -1,0 +1,3 @@
+./script/exec.sh "$@"
+======== Running on http://0.0.0.0:19310 ========
+(Press CTRL+C to quit)

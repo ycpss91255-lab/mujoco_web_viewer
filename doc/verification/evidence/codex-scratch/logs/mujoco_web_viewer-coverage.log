@@ -1,0 +1,24 @@
+call-docker-build=success
+chromium-e2e=success
+runtime-boot=success
+verify-tag-on-main=failure == *\v\e\r\i\f\y\-\t\a\g\-\o\n\-\m\a\i\n\=\f\a\i\l\u\r\e* ]]
+entrypoint: invalid host configuration == *\i\n\v\a\l\i\d\ \h\o\s\t\ \c\o\n\f\i\g\u\r\a\t\i\o\n* ]]
+MJ_WS_PORT=9010
+SERVE_PORT=5174 == *MJ_WS_HOST=127.0.0.1* ]]
+MJ_WS_PORT=9010
+SERVE_PORT=5174 == *MJ_WS_PORT=9010* ]]
+MJ_WS_PORT=9010
+SERVE_PORT=5174 == *SERVE_PORT=5174* ]]
+1..11
+ok 1 the shell coverage gate rejects incomplete and empty reports
+ok 2 shell release helpers reject invalid versions and failed check results
+ok 3 entrypoint defaults to 5174 and renders again from the pristine bundle
+ok 4 entrypoint rejects malformed settings and names unsupported transports
+ok 5 network.public_ip takes precedence and a column-zero key is refused
+ok 6 embedded example ships its own stage and localized setup instructions
+ok 7 operator README sections match across four languages and document image settings
+ok 8 deployment smoke requires every committed environment default
+ok 9 deployment smoke removes its container when launch fails after creation
+ok 10 runtime utility check rejects a tool reinstalled on PATH
+ok 11 serve parentage rejects a shell without a Node serve child
+Shell coverage 103/123 lines (83.7%)

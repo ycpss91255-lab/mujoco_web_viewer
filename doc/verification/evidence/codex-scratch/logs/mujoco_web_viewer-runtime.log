@@ -1,0 +1,102 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.25kB done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#2 DONE 1.2s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 453B done
+#3 DONE 0.2s
+
+#4 [sys 1/3] FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+#4 resolve docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 130.25kB 0.0s done
+#5 DONE 0.1s
+
+#6 [runtime 5/8] COPY config/serve.json /app/serve.json
+#6 CACHED
+
+#7 [runtime 7/8] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#7 CACHED
+
+#8 [runtime 2/8] COPY --from=scene-build --chown=user:user /src/apps/scene-only/dist /app/dist
+#8 CACHED
+
+#9 [sys 3/3] WORKDIR /home/user/work
+#9 CACHED
+
+#10 [devel-base 1/6] WORKDIR /src
+#10 CACHED
+
+#11 [runtime 6/8] COPY --chmod=0755 script/entrypoint.sh /entrypoint.sh
+#11 CACHED
+
+#12 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
+#12 CACHED
+
+#13 [devel-base 2/6] RUN chown "user:user" /src
+#13 CACHED
+
+#14 [scene-build 1/4] COPY --chown=user:user packages/mj-core packages/mj-core
+#14 CACHED
+
+#15 [devel-base 6/6] RUN npm ci --no-audit --no-fund
+#15 CACHED
+
+#16 [server-deps 1/3] WORKDIR /server
+#16 CACHED
+
+#17 [server-deps 3/3] RUN npm ci --omit=dev --workspaces=false --no-audit --no-fund
+#17 CACHED
+
+#18 [devel-base 4/6] COPY --chown=user:user packages/mj-core/package.json packages/mj-core/
+#18 CACHED
+
+#19 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "/home/user" -m node     && install -d -o "user" -g "user" "/home/user/work"
+#19 CACHED
+
+#20 [server-deps 2/3] COPY package.json package-lock.json ./
+#20 CACHED
+
+#21 [scene-build 3/4] COPY script/ci/prepare-dist.sh script/ci/
+#21 CACHED
+
+#22 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
+#22 CACHED
+
+#23 [runtime 3/8] COPY --from=scene-build /src/templates /app/templates
+#23 CACHED
+
+#24 [runtime 4/8] COPY script/read-host-config.mjs /app/script/
+#24 CACHED
+
+#25 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
+#25 CACHED
+
+#26 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#26 CACHED
+
+#27 [runtime 1/8] COPY --from=server-deps /server/node_modules /app/node_modules
+#27 CACHED
+
+#28 [runtime 8/8] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#28 CACHED
+
+#29 exporting to image
+#29 exporting layers 0.0s done
+#29 exporting manifest sha256:d331051ed07c5240e889636b2d8a87ff294ca95d3e95d46331bd4dbaa03f9c05 0.0s done
+#29 exporting config sha256:1599123b2a30e76886846ac1b472ae89e570e3386a9fde78b455e68dbe685178 0.0s done
+#29 exporting attestation manifest sha256:b2d8130be59a81423182001abf2742b39103dea928dd62b421487260b1f4c49f
+#29 exporting attestation manifest sha256:b2d8130be59a81423182001abf2742b39103dea928dd62b421487260b1f4c49f 0.1s done
+#29 exporting manifest list sha256:949e9780ddd8821f3d33c6d22e8622c7f82afe6b4d50bf4bc27445591c6b74d0 0.0s done
+#29 naming to docker.io/parity-codex-679669/mujoco_web_viewer:runtime done
+#29 unpacking to docker.io/parity-codex-679669/mujoco_web_viewer:runtime
+#29 unpacking to docker.io/parity-codex-679669/mujoco_web_viewer:runtime 1.1s done
+#29 DONE 1.4s

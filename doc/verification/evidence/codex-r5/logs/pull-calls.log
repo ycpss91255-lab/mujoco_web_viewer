@@ -1,0 +1,16 @@
+ps --quiet --filter label=com.docker.compose.project=r5sim-probe --filter label=com.docker.compose.service=stream --filter label=com.docker.compose.oneoff=False
+cp /tmp/tmp.YMYMD8PQrN codex-probe-stream:/etc/mujoco/stream.env
+exec codex-probe-stream printenv MJ_WS_PORT
+exec codex-probe-stream printenv MJ_WS_AUTH_KEY
+exec codex-probe-stream printenv MJ_WS_HOST
+exec codex-probe-stream printenv SERVE_PORT
+image inspect ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+pull ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+ps --quiet --filter label=com.docker.compose.project=r5sim-probe --filter label=com.docker.compose.service=stream --filter label=com.docker.compose.oneoff=False
+cp /tmp/tmp.fJUsFitJWF codex-probe-stream:/etc/mujoco/stream.env
+exec codex-probe-stream printenv MJ_WS_PORT
+exec codex-probe-stream printenv MJ_WS_AUTH_KEY
+exec codex-probe-stream printenv MJ_WS_HOST
+exec codex-probe-stream printenv SERVE_PORT
+image inspect codex-r5/test-viewer:missing
+pull codex-r5/test-viewer:missing

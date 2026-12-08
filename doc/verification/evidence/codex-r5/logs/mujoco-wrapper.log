@@ -1,0 +1,87 @@
+WebSocket 33195, viewer 36003
+./script/run.sh "$@"
+{"timestamp":"2026-12-08T03:55:00.970731Z","severity_text":"INFO","severity_number":9,"body":"run_bootstrap","attributes":{"service.name":"run","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.base/dist/script/docker/wrapper/../lib/wrapper.sh","code.lineno":640,"thread.id":"11","display":"First run — bootstrapping..."}}
+{"timestamp":"2026-12-08T03:55:14.429091Z","severity_text":"WARN","severity_number":13,"body":"lifecycle_restart_invalid","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.base/dist/script/docker/lib/compose_emit.sh","code.lineno":151,"thread.id":"98","display":"setup.toml:[lifecycle] restart is invalid (not one of no/always/unless-stopped/on-failure/on-failure:N), so the restart field is omitted (restart=)","restart":""}}
+{"timestamp":"2026-12-08T03:55:14.487309Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.base/dist/script/docker/lib/deploy.sh","code.lineno":1018,"thread.id":"98","display":"[setup] config components provisioned (dev bind-mount / deploy bake): shell","count":"1"}}
+{"timestamp":"2026-12-08T03:55:14.504387Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.base/dist/script/docker/lib/deploy.sh","code.lineno":1033,"thread.id":"98","display":"[setup] these files sit directly under /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/config/ and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
+{"timestamp":"2026-12-08T03:55:14.532671Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.base/dist/script/docker/lib/setup_cmd.sh","code.lineno":2516,"thread.id":"98","display":".env / .env.generated / compose.yaml updated"}}
+[setup] USER=cyc (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mujoco-codex-r5sim-679669  WS=/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/setup.toml
+[run]   local override: /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/setup.local.toml (overrides in: image, project)
+[run]   .env         : /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.env
+[run]   compose.yaml : /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/compose.yaml
+[run] Identity
+[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   hardware     : x86_64
+[run]   image / tag  : cyc/mujoco-codex-r5sim-679669
+[run]   project      : mujoco-codex-r5sim-679669
+[run]   workspace    : /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco
+[run] Variables
+[run]   ${USER_NAME} = cyc
+[run]   ${USER_UID}  = 1000
+[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GID}  = 1000
+[run]   ${WS_PATH}   = /tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = string:mujoco
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = off
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [environment]
+[run]     env_8 = PYTHONPATH=/home/${USER_NAME}/work/framework:/opt/mujoco
+[run]   [security]
+[run]     privileged = false
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = /home/${USER_NAME}/work
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/ros/log
+[run]     target = /home/${USER_NAME}/.ros/log
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : true
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+ Container mujoco-codex-r5sim-679669-stream-1 Creating
+ Container mujoco-codex-r5sim-679669-stream-1 Created
+ Container mujoco-codex-r5sim-679669-stream-1 Starting
+ Container mujoco-codex-r5sim-679669-stream-1 Started
+4b4ae17b23c646503514c8ea64806fe289e5bc653bea2da36898c3a74cbecd59
+cyc-mujoco-codex-r5sim-679669-mjv-mujoco-codex-r5sim-679669 codex-r5sim-679669/mujoco_web_viewer:runtime com.docker.compose.project=mujoco-codex-r5sim-679669,owner=mujoco-viewer
+mujoco-codex-r5sim-679669-stream-1 cyc/mujoco-codex-r5sim-679669:stream com.docker.compose.config-hash=3b844547cad35f50af38c694c7db4e641a2f4597bb14339fd877923a64536688,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:664c48068f6c7bdf406f4fcdf8c7e84bb5ff81813c31c5d1dc6055d5fece03b0,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/compose.yaml,com.docker.compose.project.environment_file=/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.env.generated,com.docker.compose.project.working_dir=/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco,com.docker.compose.project=mujoco-codex-r5sim-679669,com.docker.compose.service=stream,com.docker.compose.version=5.8.1,org.opencontainers.image.base.digest=,org.opencontainers.image.base.name=osrf/ros:jazzy-desktop-full,org.opencontainers.image.version=24.04,owner=codex-r5sim-679669
+<title>MuJoCo Viewer
+ok{'protocol': 'mjviz.v1', 'mujoco_version': '3.12.0', 'entry': 'pendulum.xml', 'model_sha256': '75cd6b600344b349d4deb5afaf8b259ff208118a52cc7f36426f739f0b087895'}
+mujoco WebSocket: 463 frames, 462 differ from the first
+./script/stop.sh "$@"
+ Container mujoco-codex-r5sim-679669-stream-1 Stopping
+ Container mujoco-codex-r5sim-679669-stream-1 Stopped
+ Container mujoco-codex-r5sim-679669-stream-1 Removing
+ Container mujoco-codex-r5sim-679669-stream-1 Removed
+{"timestamp":"2026-12-08T03:55:31.994641Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"2593","display":"scoped reclaim: 17 labelled network(s); keeping 16 whose checkout still exists, 0 with a container attached, 1 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"17","live":"16","attached":"0","young":"1","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T03:55:32.625756Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/verify/codex-r5/mujoco/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"2593","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
+Remaining project containers: 0

@@ -1,0 +1,16 @@
+TOTAL 103 254
+entrypoint.sh: 33/34
+ci/shell-coverage.sh: 0/5
+ci/rollup.sh: 9/9
+ci/runtime_boot_smoke.sh: 39/55
+ci/record_demo.sh: 0/30
+ci/serve_parentage.sh: 8/9
+ci/serve-smoke.sh: 0/2
+ci/e2e.sh: 0/10
+ci/prepare-dist.sh: 0/10
+ci/release_version.sh: 8/8
+ci/verify_release.sh: 0/14
+ci/real-stream.sh: 0/28
+ci/runtime-tools.sh: 6/8
+ci/real-stream-container.sh: 0/24
+ci/serve-local.sh: 0/8
