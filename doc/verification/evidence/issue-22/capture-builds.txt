@@ -1,0 +1,7 @@
+Chromium bundle and capture provenance
+Baseline checker panel and before-network.txt: index-Baw_KTfC.js
+Updated checker, file and infinite-plane panels: index-BTPJ3KEI.js
+viewer.mp4, ffprobe-source.json, ffprobe.json, mpdecimate.txt and raf-hashes.json: index-BTPJ3KEI.js
+after-network.txt: index-BTPJ3KEI.js, recaptured against the native pendulum stream for this branch rewrite
+Updated browser captures ran on core.cyc-nuc-002 with hardware WebGL.
+Native panels rendered with MuJoCo 3.12.0 EGL.
