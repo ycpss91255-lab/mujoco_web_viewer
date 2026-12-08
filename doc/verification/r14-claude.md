@@ -21,7 +21,9 @@ Run results without a linked artifact are verifier observations from the origina
 
 ![pendulum strip](evidence/r14-claude/pend-gpu-strip.png)
 
-The original 20 s real-time x11grab recordings and per-rAF browser hashes are available for [hardware WebGL](evidence/r14-claude/pend-gpu-probe.json) and [SwiftShader](evidence/r14-claude/pend-sw-probe.json). The browser probe measures canvas changes separately from checksums of decoded recording frames. The hardware excerpt and filmstrip illustrate the scene.
+The two full 20 s real-time pendulum videos were captured with x11grab. Both full clips and the hardware excerpt use lossy H.264 High (yuv420p, x264 CRF 23). The PR #12 release-gate clip uses lossy H.264 (x264 CRF 19). The [hardware WebGL probe log](evidence/r14-claude/pend-gpu-probe.json) records a WebGL context loss, an HTTP 404, and context restoration at startup before the measurement window.
+
+The [hardware WebGL](evidence/r14-claude/pend-gpu-probe.json) and [SwiftShader](evidence/r14-claude/pend-sw-probe.json) probes record per-rAF canvas hashes. The summary field `encoded_exact_distinct_per_s` counts changes between consecutive decoded MP4 frame hashes per second. The table's unique decoded hashes count distinct hashes across each full MP4 file.
 
 All four videos report 60/1 for both frame rates. The distinct decoded-frame totals match the zero-threshold filter counts. The release-gate row above and the analysis JSON also report the default-threshold filter results.
 
@@ -72,13 +74,13 @@ Hosts: core.cyc-nuc-001 (Gazebo), core.cyc-nuc-002 (MuJoCo). Browser: Playwright
 
 ### Low distinct-frame clips
 
-Method (both engines): a Playwright init script runs before page scripts, forces `preserveDrawingBuffer`, hashes a downsampled canvas readback inside every `requestAnimationFrame` callback and logs rAF timestamps; it wraps `WebSocket` and counts messages whose pose/qpos payload changed (Gazebo: protobuf header removed before hashing). In parallel x11grab records lossless 60 fps; exact per-frame `framemd5` and `mpdecimate` are binned per window.
+Method (both engines): a Playwright init script runs before page scripts, forces `preserveDrawingBuffer`, hashes a downsampled canvas readback inside every `requestAnimationFrame` callback and logs rAF timestamps; it wraps `WebSocket` and counts messages whose pose/qpos payload changed (Gazebo: protobuf header removed before hashing). The committed pendulum videos contain 60 fps x11grab footage. The analysis bins decoded frame hash changes and `mpdecimate` counts per window.
 
-The following warehouse tables and published warehouse clip counts are original verifier observations. Their source recordings and probe logs are absent from this PR. The Gazebo release-gate measurements below are also verifier observations.
+The following warehouse tables and published warehouse clip counts are original verifier observations. Their source recordings and probe logs are absent from this PR, so whether either warehouse decoded-frame hash column came from a lossless capture is unverified. The Gazebo release-gate measurements below are also verifier observations.
 
 Gazebo warehouse_pushback, README drive (live, rc2):
 
-| Window | rAF/s | WS msgs/s | pose changes/s | distinct canvas/s | lossless changed/s | mpdecimate/s |
+| Window | rAF/s | WS msgs/s | pose changes/s | distinct canvas/s | decoded hash changes/s | mpdecimate/s |
 |---|---:|---:|---:|---:|---:|---:|
 | idle before command | 60 | 54 | 0 | 0 | 0 | 0–2 |
 | driving | 54–62 | 44–56 | 40–54 | 34–52 | 40–54 | 28–46 |
@@ -88,7 +90,7 @@ Gazebo warehouse_pushback, README drive (live, rc2):
 
 MuJoCo warehouse_pushback, hardware WebGL:
 
-| Window | rAF/s | WS msgs/s | distinct canvas/s | lossless distinct/s | mpdecimate/s |
+| Window | rAF/s | WS msgs/s | distinct canvas/s | decoded hash changes/s | mpdecimate/s |
 |---|---:|---:|---:|---:|---:|
 | idle start | 59.9 | 58.3 | 0.0 | 0.7 | 0.4 |
 | driving | 60.0 | 58.4 | 58.0 | 58.2 | 43.8 |
@@ -96,7 +98,7 @@ MuJoCo warehouse_pushback, hardware WebGL:
 | whole clip | 59.9 | 58.4 | 18.0 | 18.0 | 13.5 |
 
 - **Warehouse observations suggest that idle intervals and small motion lowered the clip-wide distinct-frame rates.** The published clips binned per 0.5–1 s show 0 before the command, 34–60 while driving and 0 after the stop (gazebo #32: 0 for 2 s, 12/60/56/56/34, then 0 for 5.5 s; mujoco #33 per second 1, 0, 18, 36, 36, 37, 18). During driving, the observed canvas change rate rose with the pose change rate. In Gazebo the pallet push itself is a few pixels at the default camera distance, so `mpdecimate` drops it (0/s) while exact hashes still change 24–46/s.
-- **Viewer release-gate clips: the reported default mpdecimate counts are consistent with threshold effects on a small or decaying pendulum swing.** Live with the same rc2 images: the Gazebo verifier observed 56.8 distinct canvas renders/s (WS 58.3/s, rAF 60.0/s, lossless 55.2/s); MuJoCo canvas changes 57–58/s throughout while the mean per-pixel change falls from 0.214 to 0.027 and mpdecimate falls from 45.4 to 11.4/s. All 360 frames of the mujoco #12 clip are exactly distinct.
+- **Viewer release-gate clips: the reported default mpdecimate counts are consistent with threshold effects on a small or decaying pendulum swing.** Live with the same rc2 images: the Gazebo verifier observed 56.8 distinct canvas renders/s (WS 58.3/s, rAF 60.0/s, decoded hash changes 55.2/s); MuJoCo canvas changes 57–58/s throughout while the mean per-pixel change falls from 0.214 to 0.027 and mpdecimate falls from 45.4 to 11.4/s. The MuJoCo #12 clip has 360 unique decoded frame hashes.
 - **SwiftShader with the probe** produced 35.8 distinct canvas frames/s against 57.2 WS state changes/s. This measurement includes the probe’s canvas readback.
 - Physics law clips: every frame is distinct because the on-screen telemetry text changes every frame, so the distinct-frame metric cannot detect a frozen scene there. Measure on a crop without the HUD.
 
