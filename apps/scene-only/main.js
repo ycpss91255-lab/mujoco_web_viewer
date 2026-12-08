@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { connect } from '@mj-viewer/mj-core';
-import { infinitePlaneExtent, planeMaterial, textureCoordinates, textureMap } from './texture.js';
+import { infinitePlaneExtent, textureCoordinates, texturedMaterial, textureMap } from './texture.js';
 import './style.css';
 
 const labels = {
@@ -150,9 +150,7 @@ function start() {
           color: new THREE.Color(r, g, b), map, opacity: alpha, transparent: alpha < 1 || geom.texture?.channels === 4,
           side: geom.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
         };
-        const material = map && geom.headlight
-          ? planeMaterial(properties, geom.headlight)
-          : new THREE.MeshStandardMaterial(properties);
+        const material = texturedMaterial(properties, map && geom.headlight);
         const mesh = new THREE.Mesh(shape, material);
         mesh.userData.plane = geom.type === 'plane';
         mesh.matrixAutoUpdate = false;

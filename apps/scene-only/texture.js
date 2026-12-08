@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export const infinitePlaneExtent = 50;
 
-export function textureMap({ data, width, height, channels }) {
+export function textureMap({ data, width, height, channels, srgb }) {
   if (channels !== 3 && channels !== 4) return null;
   let pixels = data;
   if (channels === 3) {
@@ -15,7 +15,7 @@ export function textureMap({ data, width, height, channels }) {
     }
   }
   const map = new THREE.DataTexture(pixels, width, height);
-  map.colorSpace = THREE.SRGBColorSpace;
+  map.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
@@ -60,9 +60,26 @@ export function textureCoordinates(shape, { type, size: [x, y, z], texture, uvs 
 }
 
 
-export function planeMaterial(properties, { ambient, diffuse }) {
-  const material = new THREE.MeshBasicMaterial(properties);
+function decodeTexture(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+    THREE.ShaderChunk.map_fragment.replace('diffuseColor *= sampledDiffuseColor;', `
+      #ifdef MUJOCO_DECODE_TEXTURE
+        sampledDiffuseColor = sRGBTransferEOTF(sampledDiffuseColor);
+      #endif
+      diffuseColor *= sampledDiffuseColor;
+    `));
+}
+
+export function texturedMaterial(properties, headlight) {
+  const material = headlight ? new THREE.MeshBasicMaterial(properties) : new THREE.MeshStandardMaterial(properties);
+  if (properties.map?.colorSpace === THREE.NoColorSpace) {
+    material.defines = { ...material.defines, MUJOCO_DECODE_TEXTURE: 1 };
+    material.onBeforeCompile = decodeTexture;
+  }
+  if (!headlight) return material;
+  const { ambient, diffuse } = headlight;
   material.onBeforeCompile = shader => {
+    decodeTexture(shader);
     shader.uniforms.headlightAmbient = { value: new THREE.Vector3(...ambient) };
     shader.uniforms.headlightDiffuse = { value: new THREE.Vector3(...diffuse) };
     shader.vertexShader = `varying float headlightCosine;

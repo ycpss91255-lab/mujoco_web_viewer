@@ -106,6 +106,7 @@ export function geomDescriptions({ mj, model, data }) {
     };
   }
   const textureImages = new Map();
+  const textureColorSpaces = model.tex_colorspace;
   return Array.from({ length: model.ngeom }, (_, i) => {
     const type = names.get(model.geom_type[i]);
     const geom = {
@@ -128,7 +129,8 @@ export function geomDescriptions({ mj, model, data }) {
           const channels = model.tex_nchannel[texture];
           const address = Number(model.tex_adr[texture]);
           const data = model.tex_data.slice(address, address + width * height * channels);
-          textureImages.set(texture, { width, height, channels, data });
+          const srgb = textureColorSpaces[texture] === mj.mjtColorSpace.mjCOLORSPACE_SRGB.value;
+          textureImages.set(texture, { width, height, channels, data, srgb });
         }
         if (type === 'plane' && headlight) geom.headlight = headlight;
         geom.texture = {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PNG } from 'pngjs';
-import { BoxGeometry, PlaneGeometry } from 'three';
+import { BoxGeometry, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, PlaneGeometry, RepeatWrapping } from 'three';
 import { textureCoordinates, textureMap } from '../apps/scene-only/texture.js';
 import { connect } from '../packages/mj-core/index.mjs';
 import { startFake } from './fake-server.mjs';
@@ -72,6 +72,7 @@ test('uses the compiled pixels for gradient, marked flat, and PNG textures', { t
   const map = textureMap(file.texture);
   t.after(() => map.dispose());
   assert.deepEqual(Array.from(map.image.data), colors);
+  assert.equal(file.texture.srgb, false);
   assert.equal(map.flipY, false);
   for (const [type, shape] of [['plane', new PlaneGeometry(8, 12)], ['box', new BoxGeometry(8, 12, 2)]]) {
     t.after(() => shape.dispose());
@@ -98,6 +99,17 @@ test('scales finite plane repeats and anchors infinite plane UVs in world units'
     assert.deepEqual(Array.from(shape.getAttribute('uv').array), expected);
     shape.dispose();
   }
+});
+
+test('filters repeated file texture bytes before converting the sampled color', () => {
+  const map = textureMap({ data: new Uint8Array(12), width: 2, height: 2, channels: 3 });
+  assert.equal(map.colorSpace, NoColorSpace);
+  assert.equal(map.wrapS, RepeatWrapping);
+  assert.equal(map.wrapT, RepeatWrapping);
+  assert.equal(map.magFilter, LinearFilter);
+  assert.equal(map.minFilter, LinearMipmapLinearFilter);
+  assert.equal(map.generateMipmaps, true);
+  map.dispose();
 });
 
 test('uses MuJoCo headlight terms for textured floors without authored lights', { timeout: 8000 }, async t => {
