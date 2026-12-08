@@ -8,6 +8,8 @@ Open the browser viewer to watch a running MuJoCo simulation.
 
 This static browser sidecar connects to the [MuJoCo simulator](https://github.com/ycpss91255-lab/mujoco) over `mjviz.v1`. It loads the simulator's MJCF and assets into MuJoCo 3.12.0 WASM, applies streamed joint and mocap state with `mj_kinematics`, and draws the geoms in Three.js. The simulator runs the physics. The viewer container serves static files and requires no GPU.
 
+See the [viewer architecture decision](doc/adr/0001-static-viewer-sidecar.md).
+
 ## Quick start
 
 Start the simulator stream first, then build and run the viewer. Open http://localhost:5174. Drag to orbit and scroll to zoom. The connection overlay hides when state begins rendering and reappears if updates stall.
@@ -59,6 +61,7 @@ Use a separate project and checkout per viewer. Set `[project].name` in each `se
 | Protocol | mjviz.v1 |
 | MuJoCo engine and WASM | 3.12.0 |
 | Browser | WebGL2, verified in Chromium |
+| Container architecture | Local runtime builds are checked on Linux AMD64 and ARM64. GHCR images are published for AMD64. |
 
 ## Known limitations
 

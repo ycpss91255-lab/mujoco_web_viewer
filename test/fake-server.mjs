@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws';
 const xml = await readFile(new URL('./fixtures/pendulum.xml', import.meta.url));
 const entry = 'pendulum.xml';
 
-export async function startFake({ key = '' } = {}) {
+export async function startFake({ key = '', silentHello = false } = {}) {
   let assets = xml;
   const manifest = {
     protocol: 'mjviz.v1', mujoco_version: '3.12.0', entry, files: [entry],
@@ -38,6 +38,7 @@ export async function startFake({ key = '' } = {}) {
   const authorized = new Set();
   wss.on('connection', socket => {
     function hello() {
+      if (silentHello) return;
       authorized.add(socket);
       socket.send(JSON.stringify({
         type: 'hello', protocol: manifest.protocol, model_sha256: manifest.model_sha256,

@@ -4,17 +4,18 @@ import { connect } from '@mj-viewer/mj-core';
 import './style.css';
 
 const labels = {
-  connecting: 'Connecting', connected: 'Connected', 'scene-ready': 'Scene ready',
+  connected: 'Connected', 'scene-ready': 'Scene ready',
   disconnected: 'Disconnected', error: 'Error', stalled: 'Stalled', ended: 'Reconnecting',
 };
 const status = document.querySelector('#status');
 const frames = document.querySelector('#frames');
 
-function showStatus(state, detail) {
+function showStatus(state, detail, target) {
   status.dataset.status = state;
   status.hidden = state === 'scene-ready';
   status.parentElement.hidden = status.hidden && frames.hidden;
-  status.textContent = detail ? `${labels[state]} · ${detail}` : labels[state];
+  const label = state === 'connecting' ? `Connecting to ${target}` : labels[state];
+  status.textContent = detail ? `${label} · ${detail}` : label;
 }
 
 function configuration() {
@@ -83,7 +84,10 @@ function start() {
 
   const { host, port, key } = configuration();
   const stop = connect({
-    origin: `${location.protocol}//${host}:${port}`, key, onStatus: showStatus,
+    origin: `${location.protocol}//${host}:${port}`, key,
+    onStatus(state, detail) {
+      showStatus(state, detail, `${host}:${port}`);
+    },
     onMalformed(count) {
       frames.hidden = false;
       status.parentElement.hidden = false;

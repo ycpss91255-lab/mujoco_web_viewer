@@ -59,6 +59,7 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | プロトコル | mjviz.v1 |
 | MuJoCo エンジンと WASM | 3.12.0 |
 | ブラウザー | WebGL2、Chromium で検証済み |
+| コンテナーのアーキテクチャー | ローカルのランタイムビルドは Linux AMD64 と ARM64 で検証します。GHCR イメージは AMD64 向けに公開します。 |
 
 ## 既知の制約
 

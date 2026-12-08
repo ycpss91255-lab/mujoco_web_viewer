@@ -125,6 +125,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
     }
 
     async function selectModel(hash, changed) {
+      clearWatchdog();
       controller?.abort();
       const pending = new AbortController();
       controller = pending;
@@ -165,7 +166,6 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
           if (!hello) {
             hello = validateHello(value);
             clearTimeout(timeout);
-            watchFrames();
             onStatus('connected');
             void selectModel(hello.model_sha256, false);
           } else if (value?.type === 'model_changed' && validHash(value.model_sha256) &&
@@ -185,7 +185,6 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
         onMalformed(++malformed);
         return;
       }
-      watchFrames();
       data.qpos.set(frame.qpos);
       data.mocap_pos.set(frame.mocapPos);
       data.mocap_quat.set(frame.mocapQuat);
@@ -196,6 +195,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
         backoff = 0;
         onStatus('scene-ready');
       }
+      watchFrames();
     });
     connection.addEventListener('close', ({ code }) => {
       clearTimeout(timeout);
