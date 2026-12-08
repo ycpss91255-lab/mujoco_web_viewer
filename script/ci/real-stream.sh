@@ -10,7 +10,7 @@ export MUJOCO_GL=disable
 log="$(mktemp)"
 (
   cd "$sim"
-  exec "${MJ_PYTHON:-python3}" -m mjviz stream
+  exec script/mj-up stream
 ) > "$log" 2>&1 &
 export MJ_DEMO_PID=$!
 cleanup() {
