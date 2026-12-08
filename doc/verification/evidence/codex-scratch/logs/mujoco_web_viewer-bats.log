@@ -1,0 +1,22 @@
+1..11
+ok 1 the shell coverage gate rejects incomplete and empty reports
+ok 2 shell release helpers reject invalid versions and failed check results
+not ok 3 entrypoint defaults to 5174 and renders again from the pristine bundle
+# (in test file test/bats/entrypoint.bats, line 15)
+#   `[ "$status" -eq 0 ]' failed
+not ok 4 entrypoint rejects malformed settings and names unsupported transports
+# (in test file test/bats/entrypoint.bats, line 26)
+#   `[[ "$output" == *"invalid ${setting%%=*}"* ]]' failed
+not ok 5 network.public_ip takes precedence and a column-zero key is refused
+# (in test file test/bats/entrypoint.bats, line 38)
+#   `[ "$status" -eq 0 ]' failed
+ok 6 embedded example ships its own stage and localized setup instructions
+ok 7 operator README sections match across four languages and document image settings
+ok 8 deployment smoke requires every committed environment default
+not ok 9 deployment smoke removes its container when launch fails after creation
+# (in test file test/bats/runtime_boot.bats, line 49)
+#   `[ "$status" -eq 9 ]' failed
+not ok 10 runtime utility check rejects a tool reinstalled on PATH
+# (in test file test/bats/runtime_hardening.bats, line 6)
+#   `[[ "$output" == *"Unexpected runtime tool: npm"* ]]' failed
+ok 11 serve parentage rejects a shell without a Node serve child

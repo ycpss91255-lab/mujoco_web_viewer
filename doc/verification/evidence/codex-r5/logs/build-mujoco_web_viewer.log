@@ -1,0 +1,101 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.25kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#2 DONE 0.3s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 453B done
+#3 DONE 0.0s
+
+#4 [sys 1/3] FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+#4 resolve docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 130.37kB done
+#5 DONE 0.0s
+
+#6 [runtime 4/8] COPY script/read-host-config.mjs /app/script/
+#6 CACHED
+
+#7 [runtime 6/8] COPY --chmod=0755 script/entrypoint.sh /entrypoint.sh
+#7 CACHED
+
+#8 [runtime 2/8] COPY --from=scene-build --chown=user:user /src/apps/scene-only/dist /app/dist
+#8 CACHED
+
+#9 [runtime 1/8] COPY --from=server-deps /server/node_modules /app/node_modules
+#9 CACHED
+
+#10 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
+#10 CACHED
+
+#11 [devel-base 6/6] RUN npm ci --no-audit --no-fund
+#11 CACHED
+
+#12 [server-deps 2/3] COPY package.json package-lock.json ./
+#12 CACHED
+
+#13 [runtime 7/8] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#13 CACHED
+
+#14 [scene-build 1/4] COPY --chown=user:user packages/mj-core packages/mj-core
+#14 CACHED
+
+#15 [server-deps 1/3] WORKDIR /server
+#15 CACHED
+
+#16 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
+#16 CACHED
+
+#17 [runtime 3/8] COPY --from=scene-build /src/templates /app/templates
+#17 CACHED
+
+#18 [runtime 5/8] COPY config/serve.json /app/serve.json
+#18 CACHED
+
+#19 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#19 CACHED
+
+#20 [scene-build 3/4] COPY script/ci/prepare-dist.sh script/ci/
+#20 CACHED
+
+#21 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "/home/user" -m node     && install -d -o "user" -g "user" "/home/user/work"
+#21 CACHED
+
+#22 [devel-base 1/6] WORKDIR /src
+#22 CACHED
+
+#23 [devel-base 2/6] RUN chown "user:user" /src
+#23 CACHED
+
+#24 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
+#24 CACHED
+
+#25 [devel-base 4/6] COPY --chown=user:user packages/mj-core/package.json packages/mj-core/
+#25 CACHED
+
+#26 [server-deps 3/3] RUN npm ci --omit=dev --workspaces=false --no-audit --no-fund
+#26 CACHED
+
+#27 [sys 3/3] WORKDIR /home/user/work
+#27 CACHED
+
+#28 [runtime 8/8] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#28 CACHED
+
+#29 exporting to image
+#29 exporting layers done
+#29 exporting manifest sha256:dd8ca0a4ef27ce5bd50a3e6eb6d84071c4879621bc3929e2b06465c972ef8679 0.0s done
+#29 exporting config sha256:421c4eb4931be8bc91883ec9d177dd24f2f9141bc6dd40c760c599e536521159
+#29 exporting config sha256:421c4eb4931be8bc91883ec9d177dd24f2f9141bc6dd40c760c599e536521159 0.0s done
+#29 exporting attestation manifest sha256:e2e45d9de187f19010c1ea7b5c3b0291ea1c46e6ff4df9afcad1d21b15ec9055 0.0s done
+#29 exporting manifest list sha256:7c69d252bdfed5cd6141df933359f6009fdc6d0d1504a4156fc32740d623c563 0.0s done
+#29 naming to docker.io/codex-r5sim-679669/mujoco_web_viewer:runtime done
+#29 unpacking to docker.io/codex-r5sim-679669/mujoco_web_viewer:runtime
+#29 unpacking to docker.io/codex-r5sim-679669/mujoco_web_viewer:runtime 0.7s done
+#29 DONE 0.8s

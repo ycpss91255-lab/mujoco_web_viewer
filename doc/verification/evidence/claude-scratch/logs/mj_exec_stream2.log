@@ -1,0 +1,2 @@
+./script/exec.sh "$@"
+error: recipe `exec` failed on line 137 with exit code 137

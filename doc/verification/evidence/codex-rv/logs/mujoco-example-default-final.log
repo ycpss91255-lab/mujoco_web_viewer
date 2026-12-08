@@ -1,0 +1,7 @@
+9db2fb4b37f99ff027d704fe9b969e99773334a4b08774eb4697fdcd3dd5aee8
+curl: (52) Empty reply from server
+    <div id="scene-panel" data-scene aria-label="MuJoCo scene">
+ INFO  Accepting connections at http://localhost:8080
+ HTTP  12/8/2026 2:30:22 AM 172.17.0.1 GET /
+ HTTP  12/8/2026 2:30:22 AM 172.17.0.1 Returned 200 in 24 ms
+exit=0

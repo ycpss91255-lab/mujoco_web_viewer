@@ -1,0 +1,113 @@
+{"timestamp":"2026-12-08T01:06:22.295009Z","severity_text":"WARN","severity_number":13,"body":"lifecycle_restart_invalid","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.base/dist/script/docker/lib/compose_emit.sh","code.lineno":151,"thread.id":"56","display":"setup.toml:[lifecycle] restart is invalid (not one of no/always/unless-stopped/on-failure/on-failure:N), so the restart field is omitted (restart=)","restart":""}}
+{"timestamp":"2026-12-08T01:06:22.673640Z","severity_text":"INFO","severity_number":9,"body":"config_components_absent","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.base/dist/script/docker/lib/deploy.sh","code.lineno":1022,"thread.id":"56","display":"[setup] no config/<component>/ directory under /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/config; nothing is bind-mounted in development or baked at deploy."}}
+{"timestamp":"2026-12-08T01:06:22.697114Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.base/dist/script/docker/lib/deploy.sh","code.lineno":1033,"thread.id":"56","display":"[setup] these files sit directly under /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/config/ and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example serve.json. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
+{"timestamp":"2026-12-08T01:06:22.738970Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.base/dist/script/docker/lib/setup_cmd.sh","code.lineno":2516,"thread.id":"56","display":".env / .env.generated / compose.yaml updated"}}
+[setup] USER=cyc (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mj-boot-d6kf3yahmk  WS=/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.25kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#2 DONE 0.7s
+
+#3 [sys 1/3] FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+#3 resolve docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 453B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 130.25kB 0.0s done
+#5 DONE 0.1s
+
+#6 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#6 CACHED
+
+#7 [runtime 8/8] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#7 CACHED
+
+#8 exporting to image
+#8 exporting layers 0.0s done
+#8 exporting manifest sha256:388828de233a7309278a4ac4c502d39085ab5982974aad97dfed8a44264de2b7 0.0s done
+#8 exporting config sha256:217a7a87c3bb5547bb096385ed123f7cb1a6bf122fa29e0d6e9fe75c76770e3a
+#8 exporting config sha256:217a7a87c3bb5547bb096385ed123f7cb1a6bf122fa29e0d6e9fe75c76770e3a 0.0s done
+#8 exporting attestation manifest sha256:8a3f65c8bafe756ae2fe398e3541530daa4abe5e2eeb4494e88fc31c31257672 0.0s done
+#8 exporting manifest list sha256:e5caf6cf760f196c3c3420291e9587fea89f049e8e8b8e0ac8e604347eb9d4fb 0.0s done
+#8 naming to docker.io/cyc/mj-boot-d6kf3yahmk:runtime
+#8 naming to docker.io/cyc/mj-boot-d6kf3yahmk:runtime done
+#8 unpacking to docker.io/cyc/mj-boot-d6kf3yahmk:runtime 0.0s done
+#8 DONE 0.3s
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/setup.toml
+[run]   local override: /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/setup.local.toml (overrides in: project, environment)
+[run]   .env         : /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.env
+[run]   compose.yaml : /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/compose.yaml
+[run] Identity
+[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   hardware     : x86_64
+[run]   image / tag  : cyc/mj-boot-d6kf3yahmk
+[run]   project      : mj-boot-d6kf3yahmk
+[run]   workspace    : /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk
+[run] Variables
+[run]   ${USER_NAME} = cyc
+[run]   ${USER_UID}  = 1000
+[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GID}  = 1000
+[run]   ${WS_PATH}   = /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = prefix:docker_
+[run]   [[image.rules]]
+[run]     rule = suffix:_ws
+[run]   [[image.rules]]
+[run]     rule = @basename
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = off
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [security]
+[run]     privileged = false
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = /home/${USER_NAME}/work
+[run]   [environment]
+[run]     env_1 = MJ_WS_HOST=127.0.0.1
+[run]     env_2 = MJ_WS_PORT=9010
+[run]     env_3 = SERVE_PORT=5174
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : true
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+ Container mj-boot-d6kf3yahmk-runtime-1 Creating
+ Container mj-boot-d6kf3yahmk-runtime-1 Created
+ Container mj-boot-d6kf3yahmk-runtime-1 Starting
+ Container mj-boot-d6kf3yahmk-runtime-1 Started
+curl: (7) Failed to connect to 127.0.0.1 port 40161 after 0 ms: Could not connect to server
+Runtime deployment served the viewer with unchanged environment and stopped on SIGTERM

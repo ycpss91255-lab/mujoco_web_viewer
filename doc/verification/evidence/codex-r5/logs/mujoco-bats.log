@@ -1,0 +1,8 @@
+1..7
+ok 1 run wrapper selects the detached stream service with equals-form target
+ok 2 run wrapper preserves split targets and workload arguments
+ok 3 detached stream launches pinned viewer with defaults and project suffix
+ok 4 viewer skips foreground, headless, command arguments and opt out
+ok 5 docker receives host settings, read-only mount and viewer override
+ok 6 equals-form stream target launches the detached viewer
+ok 7 viewer pull failure names the pinned image and override

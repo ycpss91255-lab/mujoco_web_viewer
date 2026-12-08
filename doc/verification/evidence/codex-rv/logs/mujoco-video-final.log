@@ -1,0 +1,32 @@
+1a09ced98a7b9061a4f1462de1f74a1d1e6929df1c98d5694c95d965a12933d5
+curl: (7) Failed to connect to 127.0.0.1 port 49903 after 0 ms: Could not connect to server
+ok INFO  Accepting connections at http://127.0.0.1:44975
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 GET /
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 Returned 200 in 18 ms
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 GET /?host=invalid.invalid&port=1&authKey=wrong&MJ_WS_HOST=invalid.invalid
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 GET /assets/index-Baw_KTfC.js
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 GET /assets/index-BZUWdKwK.css
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 Returned 200 in 2 ms
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 Returned 200 in 5 ms
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 GET /assets/mujoco-Cm_bPqDr.js
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 Returned 200 in 2 ms
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 GET /assets/mujoco-Bp43jdDU.wasm
+ HTTP  12/8/2026 2:26:24 AM 127.0.0.1 Returned 200 in 39 ms
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 GET /?host=invalid.invalid&port=1&authKey=wrong&MJ_WS_HOST=invalid.invalid
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 GET /assets/index-Baw_KTfC.js
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 GET /assets/index-BZUWdKwK.css
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 Returned 200 in 2 ms
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 GET /assets/mujoco-Cm_bPqDr.js
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 GET /assets/mujoco-Bp43jdDU.wasm
+ HTTP  12/8/2026 2:26:26 AM 127.0.0.1 Returned 200 in 0 ms
+Chromium rendered nonblank, moving geoms from the configured stream
+
+ INFO  Gracefully shutting down. Please wait...
+total 344
+-rw-r--r-- 1 cyc cyc  25850 Dec  8 10:26 demo.mp4
+-rw-r--r-- 1 cyc cyc 321932 Dec  8 10:26 demo.webm
+exit=0

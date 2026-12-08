@@ -1,0 +1,4 @@
+[viewer] Could not pull ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0 (pinned image: ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0). Set MJ_VIEWER_IMAGE to an available MuJoCo viewer image.
+exit=73
+[viewer] Could not pull codex-r5/test-viewer:missing (pinned image: ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0). Set MJ_VIEWER_IMAGE to an available MuJoCo viewer image.
+exit=73

@@ -1,0 +1,116 @@
+#0 building with "rootless" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.25kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#2 DONE 0.7s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 453B done
+#3 DONE 0.0s
+
+#4 [sys 1/3] FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+#4 resolve docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 43.29kB done
+#5 DONE 0.0s
+
+#6 [devel-base 6/6] RUN npm ci --no-audit --no-fund
+#6 CACHED
+
+#7 [runtime 3/8] COPY --from=scene-build /src/templates /app/templates
+#7 CACHED
+
+#8 [runtime 2/8] COPY --from=scene-build --chown=user:user /src/apps/scene-only/dist /app/dist
+#8 CACHED
+
+#9 [scene-build 1/4] COPY --chown=user:user packages/mj-core packages/mj-core
+#9 CACHED
+
+#10 [server-deps 1/3] WORKDIR /server
+#10 CACHED
+
+#11 [devel-base 4/6] COPY --chown=user:user packages/mj-core/package.json packages/mj-core/
+#11 CACHED
+
+#12 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
+#12 CACHED
+
+#13 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
+#13 CACHED
+
+#14 [runtime 1/8] COPY --from=server-deps /server/node_modules /app/node_modules
+#14 CACHED
+
+#15 [runtime 4/8] COPY script/read-host-config.mjs /app/script/
+#15 CACHED
+
+#16 [server-deps 3/3] RUN npm ci --omit=dev --workspaces=false --no-audit --no-fund
+#16 CACHED
+
+#17 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#17 CACHED
+
+#18 [runtime 5/8] COPY config/serve.json /app/serve.json
+#18 CACHED
+
+#19 [sys 3/3] WORKDIR /home/user/work
+#19 CACHED
+
+#20 [devel-base 1/6] WORKDIR /src
+#20 CACHED
+
+#21 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
+#21 CACHED
+
+#22 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "/home/user" -m node     && install -d -o "user" -g "user" "/home/user/work"
+#22 CACHED
+
+#23 [server-deps 2/3] COPY package.json package-lock.json ./
+#23 CACHED
+
+#24 [scene-build 3/4] COPY script/ci/prepare-dist.sh script/ci/
+#24 CACHED
+
+#25 [runtime 6/8] COPY --chmod=0755 script/entrypoint.sh /entrypoint.sh
+#25 CACHED
+
+#26 [runtime 7/8] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#26 CACHED
+
+#27 [devel-base 2/6] RUN chown "user:user" /src
+#27 CACHED
+
+#28 [runtime 8/8] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#28 CACHED
+
+#29 [runtime-test 1/3] COPY script/ci/serve-smoke.sh script/ci/runtime-tools.sh /tmp/
+#29 DONE 0.0s
+
+#30 [runtime-test 2/3] RUN bash /tmp/runtime-tools.sh
+#30 DONE 0.3s
+
+#31 [runtime-test 3/3] RUN bash /tmp/serve-smoke.sh
+#31 0.662  INFO  Accepting connections at http://127.0.0.1:37195
+#31 0.861  HTTP  12/8/2026 1:20:58 AM 127.0.0.1 GET /
+#31 0.868  HTTP  12/8/2026 1:20:58 AM 127.0.0.1 Returned 200 in 37 ms
+#31 0.876  HTTP  12/8/2026 1:20:58 AM 127.0.0.1 GET /assets/index-D6Mp0KtY.js
+#31 0.881  HTTP  12/8/2026 1:20:58 AM 127.0.0.1 Returned 200 in 5 ms
+#31 0.904 Runtime served the built viewer with injected configuration
+#31 0.905
+#31 0.905  INFO  Gracefully shutting down. Please wait...
+#31 DONE 1.0s
+
+#32 exporting to image
+#32 exporting layers 0.1s done
+#32 exporting manifest sha256:94a2d53fa68b766ee5160056ca51a47159c2a2f01b97085e0a3e1366a1cffafd 0.0s done
+#32 exporting config sha256:bcbd48387b6b3fcf0b110053c96ee9efc62c676c0df926c49c54c7cb4caa9a41 0.0s done
+#32 exporting attestation manifest sha256:0088f4b919c2b72459b7042d33a2f70c7db85c0b551d6851fb613b3cc9ac22b8 0.0s done
+#32 exporting manifest list sha256:30d631b2e94486c5377431bcca5542409fc65cc363731c776a01b38bd87a7f90 0.0s done
+#32 naming to docker.io/claude-verify/mujoco_web_viewer:runtime-test done
+#32 unpacking to docker.io/claude-verify/mujoco_web_viewer:runtime-test 0.1s done
+#32 DONE 0.3s

@@ -1,0 +1,174 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.25kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/test-tools:v0.43.0-rc9
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#3 DONE 0.3s
+
+#4 [sys 1/3] FROM docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+#4 resolve docker.io/library/node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f 0.0s done
+#4 DONE 0.0s
+
+#5 [test-tools-stage 1/1] FROM docker.io/library/test-tools:v0.43.0-rc9@sha256:78a55330b632bbfcf23ed6c0d053e0703b1160e4f6ff06b46f26913be01201d2
+#5 resolve docker.io/library/test-tools:v0.43.0-rc9@sha256:78a55330b632bbfcf23ed6c0d053e0703b1160e4f6ff06b46f26913be01201d2 0.0s done
+#5 CACHED
+
+#6 [internal] load .dockerignore
+#6 transferring context: 453B done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 87.91kB 0.0s done
+#7 DONE 0.0s
+
+#8 [devel-base 2/6] RUN chown "user:user" /src
+#8 CACHED
+
+#9 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "/home/user" -m node     && install -d -o "user" -g "user" "/home/user/work"
+#9 CACHED
+
+#10 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
+#10 CACHED
+
+#11 [devel-test  2/12] COPY --from=test-tools-stage /opt/bats /opt/bats
+#11 CACHED
+
+#12 [scene-build 1/4] COPY --chown=user:user packages/mj-core packages/mj-core
+#12 CACHED
+
+#13 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
+#13 CACHED
+
+#14 [scene-build 3/4] COPY script/ci/prepare-dist.sh script/ci/
+#14 CACHED
+
+#15 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#15 CACHED
+
+#16 [devel-base 1/6] WORKDIR /src
+#16 CACHED
+
+#17 [devel-test  3/12] COPY --from=kcov-builder /usr/local/bin/kcov /usr/local/bin/kcov
+#17 CACHED
+
+#18 [kcov-builder 2/2] RUN apt-get update &&     apt-get install -y --no-install-recommends         cmake make g++ binutils-dev libiberty-dev libcurl4-openssl-dev         libssl-dev libdw-dev libelf-dev zlib1g-dev python3 git ca-certificates &&     git clone --depth 1 -b "v43"         https://github.com/SimonKagstrom/kcov /tmp/kcov &&     cmake -S /tmp/kcov -B /tmp/kcov/build -DCMAKE_INSTALL_PREFIX=/usr/local &&     make -C /tmp/kcov/build -j4 &&     make -C /tmp/kcov/build install &&     apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/kcov
+#18 CACHED
+
+#19 [sys 3/3] WORKDIR /home/user/work
+#19 CACHED
+
+#20 [devel-base 4/6] COPY --chown=user:user packages/mj-core/package.json packages/mj-core/
+#20 CACHED
+
+#21 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
+#21 CACHED
+
+#22 [devel-base 6/6] RUN npm ci --no-audit --no-fund
+#22 CACHED
+
+#23 [devel-test  1/12] RUN apt-get update && apt-get install -y --no-install-recommends         libcurl4 libdw1 libelf1 python3 git     && rm -rf /var/lib/apt/lists/*
+#23 CACHED
+
+#24 [devel-test  4/12] COPY script/entrypoint.sh script/read-host-config.mjs script/
+#24 CACHED
+
+#25 [devel-test  5/12] COPY script/ci script/ci
+#25 DONE 0.2s
+
+#26 [devel-test  6/12] COPY test test
+#26 DONE 0.1s
+
+#27 [devel-test  7/12] COPY .github/workflows/main.yaml .github/workflows/main.yaml
+#27 DONE 0.1s
+
+#28 [devel-test  8/12] COPY README.md Dockerfile setup.toml ./
+#28 DONE 0.1s
+
+#29 [devel-test  9/12] COPY doc/README.*.md doc/
+#29 DONE 0.1s
+
+#30 [devel-test 10/12] COPY examples/embedded-site-demo/README*.md examples/embedded-site-demo/
+#30 DONE 0.1s
+
+#31 [devel-test 11/12] RUN npm test
+#31 0.591
+#31 0.591 > test
+#31 0.591 > node --test test/*.test.mjs
+#31 0.591
+#31 1.499 ✔ rollup requires success from all verification jobs (90.53907ms)
+#31 1.502 ✔ workflow gates merge queue and releases on verification independently of PR videos (30.463406ms)
+#31 1.502 ✔ Chromium uses the supported Ubuntu image for the pinned Playwright version (14.103119ms)
+#31 1.502 ✔ rollup checks out the script before running it on a hosted runner (11.077017ms)
+#31 1.502 ✔ build worker requires the browser and example stages (10.261301ms)
+#31 1.502 ✔ real-picture verification runs the pinned simulator on every CI ref (8.73111ms)
+#31 1.502 ✔ runtime deployment is required on native AMD64 and ARM64 runners (7.482381ms)
+#31 1.502 ✔ recording refuses to use the fake stream or skip the pause (13.064955ms)
+#31 1.502 ✔ v0.1.0 resolves to its commit on main and manual publishing requires a Release (193.584179ms)
+#31 1.502 ✔ local real-stream recording uses the simulator launcher with native GL disabled (320.281933ms)
+#31 1.538 ✔ authenticates, animates WASM geoms, replaces models and reconnects (661.813189ms)
+#31 1.539 ✔ reports rejected credentials (23.784955ms)
+#31 9.542 ✔ times out when an open socket never sends mjviz hello (8003.027497ms)
+#31 31.01 ✔ stalled state recovers on valid frames and reconnects after a prolonged pause (21474.410166ms)
+#31 31.12 ✔ owns a known container before starting it and removes it after a failed launch (2.141891ms)
+#31 31.12 ✔ removes exactly the started runtime when the test completes (0.335927ms)
+#31 31.12 ✔ manifest and hello reject incompatible versions, unsafe paths and invalid dimensions (2.816185ms)
+#31 31.12 ✔ little-endian state includes wrapped sequence and wxyz mocap quaternion (1.895912ms)
+#31 31.12 ✔ boot injection validates env and replaces all bundle markers (71.608823ms)
+#31 31.12 ℹ tests 19
+#31 31.12 ℹ suites 0
+#31 31.12 ℹ pass 19
+#31 31.12 ℹ fail 0
+#31 31.12 ℹ cancelled 0
+#31 31.12 ℹ skipped 0
+#31 31.12 ℹ todo 0
+#31 31.12 ℹ duration_ms 30468.051236
+#31 DONE 32.3s
+
+#32 [devel-test 12/12] RUN bash script/ci/shell-coverage.sh
+#32 2.338 call-docker-build=success
+#32 2.338 chromium-e2e=success
+#32 2.338 runtime-boot=success
+#32 2.338 verify-tag-on-main=failure == *\v\e\r\i\f\y\-\t\a\g\-\o\n\-\m\a\i\n\=\f\a\i\l\u\r\e* ]]
+#32 3.130 entrypoint: invalid host configuration == *\i\n\v\a\l\i\d\ \h\o\s\t\ \c\o\n\f\i\g\u\r\a\t\i\o\n* ]]
+#32 4.234 MJ_WS_PORT=9010
+#32 4.234 SERVE_PORT=5174 == *MJ_WS_HOST=127.0.0.1* ]]
+#32 4.234 MJ_WS_PORT=9010
+#32 4.234 SERVE_PORT=5174 == *MJ_WS_PORT=9010* ]]
+#32 4.235 MJ_WS_PORT=9010
+#32 4.235 SERVE_PORT=5174 == *SERVE_PORT=5174* ]]
+#32 4.988 1..12
+#32 4.988 ok 1 the shell coverage gate rejects incomplete and empty reports
+#32 4.988 ok 2 shell release helpers reject invalid versions and failed check results
+#32 4.988 ok 3 entrypoint defaults to 5174 and renders again from the pristine bundle
+#32 4.988 ok 4 entrypoint rejects malformed settings and names unsupported transports
+#32 4.988 ok 5 network.public_ip takes precedence and a column-zero key is refused
+#32 4.988 ok 6 embedded example ships its own stage and localized setup instructions
+#32 4.988 ok 7 operator README sections match across four languages and document image settings
+#32 4.988 ok 8 an undocumented setting added to either image config source fails the README check
+#32 4.988 ok 9 deployment smoke requires every committed environment default
+#32 4.988 ok 10 deployment smoke removes its container when launch fails after creation
+#32 4.988 ok 11 runtime utility check rejects a tool reinstalled on PATH
+#32 4.988 ok 12 serve parentage rejects a shell without a Node serve child
+#32 5.019 Shell coverage 103/123 lines (83.7%)
+#32 DONE 5.4s
+
+#33 exporting to image
+#33 exporting layers
+#33 exporting layers 1.2s done
+#33 exporting manifest sha256:3340ae075381576644c64ef780aa74a14cc5f53de2a4f98296b29bbdeb2f59ee
+#33 exporting manifest sha256:3340ae075381576644c64ef780aa74a14cc5f53de2a4f98296b29bbdeb2f59ee 0.2s done
+#33 exporting config sha256:14ce2eddf93afdabd7abaf5df1c4cb10ca70f40c8db4e3640fbf3bf1b867a8e4
+#33 exporting config sha256:14ce2eddf93afdabd7abaf5df1c4cb10ca70f40c8db4e3640fbf3bf1b867a8e4 0.2s done
+#33 exporting attestation manifest sha256:1741ca188a23b9bc1cc8e91267c802c1af2f66078d7503c5483acce6e62ff865
+#33 exporting attestation manifest sha256:1741ca188a23b9bc1cc8e91267c802c1af2f66078d7503c5483acce6e62ff865 0.1s done
+#33 exporting manifest list sha256:cb4bd12bb79f7744798f25e1ad15954da892a0147c231b1cf0106b843140a1da 0.0s done
+#33 naming to docker.io/parity-rv-codex/mujoco_web_viewer:devel-test
+#33 naming to docker.io/parity-rv-codex/mujoco_web_viewer:devel-test done
+#33 unpacking to docker.io/parity-rv-codex/mujoco_web_viewer:devel-test
+#33 unpacking to docker.io/parity-rv-codex/mujoco_web_viewer:devel-test 7.5s done
+#33 DONE 9.3s
