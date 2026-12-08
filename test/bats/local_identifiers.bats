@@ -70,3 +70,85 @@ setup() {
   done
   [ "$status" -eq 1 ]
 }
+
+@test "local identifier check rejects private identifiers in additional forms" {
+  printf '%s\n' \
+    "uid=1000($account)" "gid=1001($group)" "groups=1000(user),1001($group)" \
+    "chown -R \"$account:$group\" directory" \
+    "COPY --chown=$account:$group source target" \
+    "-rw-r--r-- 1 $account:$group 123 Dec 9 10:22 evidence.log" \
+    "docker run --rm --volume source:/data $account/viewer" \
+    "docker pull $account/viewer" "docker image inspect $account/viewer" \
+    "FROM $account/viewer AS build" "  image: '$account/viewer'" \
+    "/Users/$account/work" 'C:\Users\'"$account"'\work' 'C:\\Users\\'"$account"'\\work' \
+    "/Users/$account" "HOME=/Users/$account" "echo \$HOME -> /Users/$account" \
+    'C:\Users\'"$account" '"C:\Users\'"$account"'"' \
+    "docker run --gpus all $account/viewer" "docker run --net host $account/viewer" \
+    "docker run --shm-size 1g $account/viewer" "docker run --runtime nvidia $account/viewer" \
+    "docker run --ipc host $account/viewer" "docker build -t $account/viewer ." \
+    "docker push $account/viewer" "docker create $account/viewer" \
+    "docker tag local/viewer $account/viewer" "docker image tag local/viewer $account/viewer" \
+    "from $account/viewer" "COPY --from=$account/viewer /a /b" \
+    "chown $account: file" "chown --from=root $account:$group file" \
+    "docker run --rm -e DISPLAY=\"\$DISPLAY\" $account/viewer" \
+    "docker run --rm -v \"\$PWD\":/w $account/viewer" \
+    "docker container run $account/viewer" "docker container create $account/viewer" \
+    "docker run --kernel-memory 1g $account/viewer" \
+    "chown $account file" "chown $account.$group file" \
+    "-rw-r--r-- 1 $account $group 4.0K Dec 9 10:22 evidence.log" \
+    "chown $account:$group" \
+    "docker run -e=DISPLAY=desktop $account/viewer" \
+    "groups=1000(user),27(sudo),1001($group),999(docker)" \
+    "chown www-data:$group file" "/Users/"docker \
+    "FROM $account/viewer@sha256:abcd" "docker run $account/viewer@sha256:abcd" \
+    "image: $account/viewer@sha256:abcd" \
+    "FROM $account/sub/viewer" "docker run --rm -v a:b $account/sub/viewer" \
+    "image: $account/sub/viewer@sha256:abcd" \
+    "docker save $account/viewer" "docker rmi $account/viewer" \
+    "docker history $account/viewer" "docker inspect $account/viewer" > extra.log
+  git add extra.log
+  run python3 "$checker"
+  missing=0
+  for ((line = 1; line <= $(wc -l < extra.log); line++)); do
+    if [[ "$output" != *"extra.log:$line: "* ]]; then
+      printf 'Missing extra.log:%s diagnostic\n' "$line"
+      missing=1
+    fi
+  done
+  [ "$missing" -eq 0 ] || return 1
+  [ "$status" -eq 1 ] || return 1
+  [[ "$output" != *"$account"* && "$output" != *"$group"* ]]
+}
+
+@test "local identifier check accepts placeholders in additional forms" {
+  printf '%s\n' \
+    'uid=1000(user) gid=1001(runner) groups=1001(runner),0(root)' \
+    'uid=1000(user) gid=1000(user) groups=1000(user),27(sudo),999(docker)' \
+    'uid=1000(user) gid=1000(user) groups=1000(user),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),110(lxd)' \
+    'groups=1000(user),114(lpadmin),120(sambashare),989(ollama)' \
+    '/Users/Shared/work' \
+    'groups=1000(user),4(adm),24(cdrom),44(video),46(plugdev)' \
+    'chown root:docker /var/run/docker.sock' 'chown www-data:www-data /var/www' \
+    '-rw-rw---- 1 root:docker 0 Dec 9 10:22 docker.sock' \
+    'chown -R "alice:bob" directory' 'COPY --chown=1000:1001 source target' \
+    '-rw-r--r-- 1 user:root 123 Dec 9 10:22 evidence.log' \
+    'docker run --rm alice/viewer' 'docker pull bob/viewer' \
+    'docker image inspect local/viewer' 'FROM runner/viewer AS build' \
+    "  image: 'user/viewer'" 'docker.io/library/node' \
+    '/Users/alice/work' 'C:\Users\bob\work' 'C:\\Users\\runner\\work' \
+    'https://example.org/path' 'docker run --env-file config/settings node cat directory/file' \
+    'FROM nvidia/cuda' 'docker run --rm nvidia/cuda nvidia-smi' \
+    'docker build --label "example=quoted -t config/settings " .' \
+    '/Users/bob' '"C:\Users\runner"' \
+    'chown root directory/file' 'chown --reference=template target' \
+    '| no chown hint |' 'ordinary prose uses module/member' \
+    'C:\Users\Public\work' 'c:\\users\\public\\work' \
+    'FROM continuumio/miniconda3' 'docker pull pytorch/pytorch' \
+    'image: selenium/standalone-chrome' 'docker image save grafana/grafana' \
+    'docker run bitnami/redis' 'FROM mcr.microsoft.com/dotnet/sdk' \
+    'docker pull mcr.microsoft.com/hello-world:latest' \
+    'image: alice/sub/viewer@sha256:abcd' > clean.log
+  git add clean.log
+  run python3 "$checker"
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output"; return 1; }
+}
