@@ -40,7 +40,7 @@ test('workflow gates merge queue and releases on verification independently of P
 test('Chromium uses the supported Ubuntu image for the pinned Playwright version', () => {
   const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
   assert.equal(jobs['chromium-e2e']['runs-on'], 'ubuntu-24.04');
-  assert.ok(jobs['chromium-e2e'].steps.some(step => step.run?.includes('script/ci/real-stream.sh')));
+  assert.ok(jobs['chromium-e2e'].steps.some(step => step.run?.includes('script/ci/real-stream-container.sh')));
 });
 
 test('rollup checks out the script before running it on a hosted runner', () => {
@@ -63,9 +63,18 @@ test('real-picture verification runs the pinned simulator on every CI ref', () =
   const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
   const e2e = jobs['chromium-e2e'];
   assert.equal(e2e.if, undefined);
-  assert.ok(e2e.steps.some(step => step.with?.repository === 'ycpss91255-lab/mujoco' &&
-    /^[a-f0-9]{40}$/.test(step.with.ref)));
-  assert.ok(e2e.steps.some(step => step.run?.includes('real-stream.sh')));
+  const simulator = e2e.steps.find(step => step.with?.repository === 'ycpss91255-lab/mujoco');
+  assert.equal(simulator.with.ref, '065da2adb3115e13b5d34b58a278fd5aefe1219e');
+  assert.ok(e2e.steps.some(step => /docker build .*--target stream .* simulator/.test(step.run)));
+  assert.ok(e2e.steps.some(step => step.run?.includes('real-stream-container.sh mujoco-stream:viewer-ci')));
+});
+
+test('runtime deployment is required on native AMD64 and ARM64 runners', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
+  const runtime = jobs['runtime-boot'];
+  assert.deepEqual(runtime.strategy?.matrix.runner, ['ubuntu-24.04', 'ubuntu-24.04-arm']);
+  assert.equal(runtime['runs-on'], '${{ matrix.runner }}');
+  assert.ok(jobs['ci-rollup'].needs.includes('runtime-boot'));
 });
 
 test('recording refuses to use the fake stream or skip the pause', t => {
