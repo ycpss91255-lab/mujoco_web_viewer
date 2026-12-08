@@ -70,7 +70,8 @@ try {
   };
   const url = viewer + '/?host=invalid.invalid&port=1&authKey=wrong&MJ_WS_HOST=invalid.invalid';
   await page.goto(url);
-  await page.locator('[data-status="scene-ready"]').waitFor({ timeout: 20000 });
+  await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached', timeout: 20000 });
+  assert.equal(await page.locator("#status").isHidden(), true);
   const first = await screenshot(page);
   if (fake) {
     const positions = [orangeCenter(first)];
@@ -83,11 +84,11 @@ try {
     fake.malformed();
     await page.getByText('Dropped frames 1', { exact: true }).waitFor();
     fake.reload();
-    await page.locator('[data-status="scene-ready"]').waitFor();
+    await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
     fake.disconnect();
     for (let i = 0; i < 40 && fake.authCount < 2; i++) await delay(100);
     assert.equal(fake.authCount, 2);
-    await page.locator('[data-status="scene-ready"]').waitFor();
+    await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
   } else {
     const colors = new Set();
     for (let i = 0; i < first.data.length; i += 400) colors.add(first.data.readUInt32BE(i));
@@ -108,7 +109,7 @@ try {
     });
     const demo = await context.newPage();
     await demo.goto(url);
-    await demo.locator('[data-status="scene-ready"]').waitFor();
+    await demo.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
     if (fake) orangeCenter(await screenshot(demo));
     await delay(10000);
     const video = demo.video();

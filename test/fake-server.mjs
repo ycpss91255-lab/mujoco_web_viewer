@@ -64,8 +64,10 @@ export async function startFake({ key = '' } = {}) {
     });
   });
   let seq = 0;
+  let paused = false;
   const start = performance.now();
   const timer = setInterval(() => {
+    if (paused) return;
     const time = (performance.now() - start) / 1000;
     const frame = Buffer.alloc(88);
     frame.write('MJS1');
@@ -85,6 +87,7 @@ export async function startFake({ key = '' } = {}) {
     origin: 'http://127.0.0.1:' + server.address().port,
     get manifestRequests() { return manifestRequests; },
     get authCount() { return authCount; },
+    pause(value) { paused = value; },
     malformed() { for (const socket of authorized) socket.send(Buffer.alloc(24)); },
     disconnect() { for (const socket of authorized) socket.close(1012); },
     reload(notify = true) {
