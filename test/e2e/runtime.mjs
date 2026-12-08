@@ -5,7 +5,7 @@ const exec = promisify(execFile);
 
 export async function startRuntime(image, name, env, docker = args => exec('docker', args, { env })) {
   const { stdout } = await docker([
-    'create', '--network', 'host', '--name', name, '--label', 'owner=mujoco_web_viewer',
+    'create', '--network', 'host', '--name', name, '--label', `owner=${env.VIEWER_E2E_OWNER || 'mujoco_web_viewer'}`,
     '-e', 'MJ_WS_HOST', '-e', 'MJ_WS_PORT', '-e', 'MJ_WS_AUTH_KEY', '-e', 'SERVE_PORT', image,
   ]);
   const id = stdout.trim();

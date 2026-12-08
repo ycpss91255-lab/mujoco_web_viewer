@@ -77,12 +77,12 @@ test('runtime deployment is required on native AMD64 and ARM64 runners', () => {
   assert.ok(jobs['ci-rollup'].needs.includes('runtime-boot'));
 });
 
-test('recording refuses to use the fake stream or skip the pause', t => {
+test('recording requires a real stream', t => {
   const work = mkdtempSync('/tmp/mj-record-test-');
   t.after(() => rmSync(work, { recursive: true, force: true }));
   writeFileSync(work + '/docker', '#!/bin/sh\necho unexpected-docker >&2\nexit 2\n', { mode: 0o755 });
   const recording = spawnSync('bash', ['script/ci/record_demo.sh'], {
-    encoding: 'utf8', env: { ...process.env, MJ_REAL_ORIGIN: '', MJ_DEMO_PID: '', PATH: work + ':' + process.env.PATH, VIEWER_IMAGE: '' },
+    encoding: 'utf8', env: { ...process.env, MJ_REAL_ORIGIN: '', PATH: work + ':' + process.env.PATH, VIEWER_IMAGE: '' },
   });
   assert.notEqual(recording.status, 0);
   assert.match(recording.stderr, /MJ_REAL_ORIGIN/);
