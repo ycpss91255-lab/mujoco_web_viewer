@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { connect } from '@mj-viewer/mj-core';
+import { infinitePlaneExtent, textureCoordinates, textureMap } from './texture.js';
 import './style.css';
 
 const labels = {
@@ -33,19 +35,48 @@ function configuration() {
   return { host, port, key };
 }
 
-function geometry({ type, size: [x, y, z], vertices, faces }) {
+function sphere(radius, latitude = 0, span = Math.PI) {
+  return new THREE.SphereGeometry(radius, 32, 20, 0, 2 * Math.PI, latitude, span)
+    .rotateX(Math.PI / 2).rotateZ(Math.PI);
+}
+
+function cylinder(radius, halfLength, openEnded = false) {
+  return new THREE.CylinderGeometry(radius, radius, 2 * halfLength, 32, 1, openEnded)
+    .rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
+}
+
+function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture }) {
   switch (type) {
-    case 'plane': return new THREE.PlaneGeometry(2 * (x || 50), 2 * (y || 50));
-    case 'sphere': return new THREE.SphereGeometry(x, 32, 20);
-    case 'ellipsoid': return new THREE.SphereGeometry(1, 32, 20).scale(x, y, z);
+    case 'plane': return new THREE.PlaneGeometry(2 * (x || infinitePlaneExtent), 2 * (y || infinitePlaneExtent));
+    case 'sphere': return texture ? sphere(x) : new THREE.SphereGeometry(x, 32, 20);
+    case 'ellipsoid': {
+      const unit = texture ? sphere(1) : new THREE.SphereGeometry(1, 32, 20);
+      return unit.scale(x, y, z);
+    }
     case 'box': return new THREE.BoxGeometry(2 * x, 2 * y, 2 * z);
-    case 'cylinder': return new THREE.CylinderGeometry(x, x, 2 * y, 32).rotateX(Math.PI / 2);
-    case 'capsule': return new THREE.CapsuleGeometry(x, 2 * y, 10, 24).rotateX(Math.PI / 2);
+    case 'cylinder': return texture ? cylinder(x, y) : new THREE.CylinderGeometry(x, x, 2 * y, 32).rotateX(Math.PI / 2);
+    case 'capsule': {
+      if (!texture) return new THREE.CapsuleGeometry(x, 2 * y, 10, 24).rotateX(Math.PI / 2);
+      const parts = [
+        cylinder(x, y, true),
+        sphere(x, 0, Math.PI / 2).translate(0, 0, y),
+        sphere(x, Math.PI / 2, Math.PI / 2).translate(0, 0, -y),
+      ];
+      const merged = mergeGeometries(parts);
+      for (const part of parts) part.dispose();
+      return merged;
+    }
     case 'mesh': {
       const mesh = new THREE.BufferGeometry();
       mesh.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
       mesh.setIndex(new THREE.BufferAttribute(new Uint32Array(faces), 1));
       mesh.computeVertexNormals();
+      if (uvs) {
+        const expanded = mesh.toNonIndexed();
+        mesh.dispose();
+        expanded.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        return expanded;
+      }
       return mesh;
     }
     default: return null;
@@ -71,6 +102,7 @@ function start() {
   sun.position.set(-3, -4, 7);
   scene.add(ambient, sun);
   let objects = [];
+  const maps = new Map();
   let frameCamera = false;
   function resize() {
     const { clientWidth: width, clientHeight: height } = panel;
@@ -100,13 +132,22 @@ function start() {
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
+      for (const map of maps.values()) map?.dispose();
+      maps.clear();
       objects = geoms.map(geom => {
         if (geom.rgba[3] === 0) return null;
         const shape = geometry(geom);
         if (!shape) return null;
+        let map = null;
+        if (geom.texture) {
+          const pixels = geom.texture.data;
+          if (!maps.has(pixels)) maps.set(pixels, textureMap(geom.texture));
+          map = maps.get(pixels);
+          if (map) textureCoordinates(shape, geom);
+        }
         const [r, g, b, alpha] = geom.rgba;
         const mesh = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({
-          color: new THREE.Color(r, g, b), opacity: alpha, transparent: alpha < 1,
+          color: new THREE.Color(r, g, b), map, opacity: alpha, transparent: alpha < 1 || geom.texture?.channels === 4,
           side: geom.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
         }));
         mesh.userData.plane = geom.type === 'plane';
