@@ -1,6 +1,8 @@
 # MuJoCo Web Viewer
 
-[繁體中文](doc/README.zh-TW.md) · [简体中文](doc/README.zh-CN.md) · [日本語](doc/README.ja.md)
+[English](README.md) · [繁體中文](doc/README.zh-TW.md) · [简体中文](doc/README.zh-CN.md) · [日本語](doc/README.ja.md)
+
+Open the browser viewer to watch a running MuJoCo simulation.
 
 ## How it works
 
@@ -8,47 +10,85 @@ This static browser sidecar connects to the [MuJoCo simulator](https://github.co
 
 ## Quick start
 
-Start the simulator's `stream` service, then build and launch the viewer on the same network.
+Start the simulator stream first, then build and run the viewer. Open http://localhost:5174. Drag to orbit and scroll to zoom. The connection overlay hides when state begins rendering and reappears if updates stall.
 
 ```bash
-docker build --target runtime -t mujoco-web-viewer .
-docker run --rm --network host -e MJ_WS_HOST=127.0.0.1 -e MJ_WS_PORT=9010 mujoco-web-viewer
+just docker build
+just docker run -t runtime -d
 ```
 
-Open `http://localhost:5173`. The browser itself must reach the simulator address. For remote browsers, set `MJ_WS_HOST` to a DNS name or IPv4 address reachable from the browser. Use drag to orbit and scroll to zoom. The overlay shows connection and scene status and counts malformed frames.
+## Released image
+
+Once the maintainer publishes the first release, pull and run the pinned image. The MuJoCo simulator starts it for detached stream runs with host networking and a per-project name, and removes it on stop. Set `MJ_VIEWER_IMAGE` to override the image, `MJ_SKIP_STREAM_POST_RUN=1` to skip it, or `POST_RUN_DRYRUN=1` to print the launch command. The hook forwards the stream host, port and auth key and mounts `config/host.yaml` read-only when available.
+
+| Git tag | GHCR image |
+| --- | --- |
+| `v0.1.0` | `ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0` |
+
+```bash
+docker pull ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+```
 
 ## Configuration
 
-| Variable | Default | Purpose |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `MJ_WS_HOST` | `127.0.0.1` | Simulator host. Allows ASCII letters, digits, periods and hyphens. |
-| `MJ_WS_PORT` | `9010` | Simulator HTTP and WebSocket port from 1 to 65535. |
-| `MJ_WS_AUTH_KEY` | empty | Simulator WebSocket key, at most 256 characters from `A–Z a–z 0–9 . _ ~ -`. |
-| `SERVE_PORT` | `5173` | Static server port from 1 to 65535, or `tcp://host:port`. |
+| `MJ_WS_HOST` | `127.0.0.1` | Simulator host |
+| `MJ_WS_PORT` | `9010` | Simulator HTTP and WebSocket port |
+| `MJ_WS_AUTH_KEY` | `—` | WebSocket key, up to 256 characters from A–Z a–z 0–9 . _ ~ - |
+| `SERVE_PORT` | `5174` | Viewer TCP port or tcp://host:port |
+| `EXAMPLE_PORT` | `8080` | Example TCP port or tcp://host:port |
+| `VIEWER_HOST_CONFIG` | `/etc/host.yaml` | Host YAML path |
+| `VIEWER_APP_DIR` | `/app` | Runtime asset root, used by local tests |
+| `VIEWER_EXAMPLE` | `0` | Internal switch enabled by the example stage |
+| `HOME` | `/home/user` | Container user home directory |
+| `NO_UPDATE_CHECK` | `1` | Disables the static server update check |
+| `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | Chromium location in the browser test image |
 
-A YAML file mounted at `/etc/host.yaml` can override the simulator host with `network.public_ip`. See [host.yaml.example](config/host.yaml.example). The runtime injects settings at startup and ignores URL query options. Because the browser sends the auth key, anyone who can fetch the served bundle can read it. Restrict access to the static server when using a key.
+A mounted host YAML can override the stream host via `network.public_ip`. Set ports through the environment. See the example host configuration. [host.yaml.example](config/host.yaml.example)
 
 ## Multi-instance
 
-Assign each viewer its own `SERVE_PORT`. Each browser connects directly to the simulator address supplied at startup.
+Use a separate project and checkout per viewer. Set `[project].name` in each `setup.local.toml` and assign distinct stream and viewer ports in each instance’s environment. Embed each viewer’s HTTP URL in a separate iframe as needed.
 
 ## Compatibility
 
-The stream protocol and MuJoCo version are fixed at `mjviz.v1` and 3.12.0. The browser needs WebGL 2.
+| Component | Requirement |
+| --- | --- |
+| Protocol | mjviz.v1 |
+| MuJoCo engine and WASM | 3.12.0 |
+| Browser | WebGL2, verified in Chromium |
+
+## Known limitations
+
+The protocol and WASM version are fixed. Unsupported MJCF geometry types are omitted. The auth key is readable by anyone who can fetch the served bundle. The browser must reach both the viewer and the simulator.
+
+## Troubleshooting
+
+For connection refused or timeouts, verify the simulator is running, its `/healthz` endpoint answers, and the browser can reach the configured host and port. For remote browsers, set `network.public_ip` in the mounted host config. Exit 1 on boot indicates an invalid setting or invalid host YAML. Check container logs and open the F12 developer console for browser errors.
+
+## Examples
+
+Try the embedded viewer example. [README](examples/embedded-site-demo/README.md)
+
+## Smoke Tests
+
+```bash
+npm ci
+npm test
+bash script/ci/runtime_boot_smoke.sh
+docker build --target e2e-test .
+```
 
 ## CI and releases
 
-CI checks attribution, the Docker build, and Chromium against the test stream. Release tags publish a runtime image to GHCR.
+The Chromium job checks visible motion from the real MuJoCo stream. A version tag on main publishes the GitHub Release and its matching GHCR image. To retry a failed image push, manually dispatch the workflow with the existing release tag selected as the ref.
 
-### PR checklist
-
-- [ ] Start the real simulator stream and run `MJ_REAL_ORIGIN="http://127.0.0.1:$MJ_WS_PORT" bash script/ci/record_demo.sh` locally.
-- [ ] Attach `.demo-artifacts/demo.mp4` with `gh pr create --attach` or `gh pr edit --attach`. Name the simulator and model in the PR.
+Record the real simulator and its stalled/recovered status locally, then attach the MP4 inline in the PR. Follow the recording checklist. [TEST.md](doc/test/TEST.md#pr-checklist)
 
 ## Development and tests
 
-Use Node.js 24. Run `npm ci`, then `npm run dev`. Vite development mode accepts `host`, `port` and `authKey` query options. Run `npm test` for the protocol, WASM, runtime configuration and CI checks. See [TEST.md](doc/test/TEST.md) for Chromium, Docker stages and demo recording.
+Install Node.js 24, run `npm ci`, then `npm run dev`. Vite development mode accepts the `host`, `port` and `authKey` query options. The runtime uses its boot configuration. The simulator consumes prepared assets from the shared asset conversion layer.
 
-The simulator consumes prepared MJCF and assets from the shared asset conversion layer. The viewer fetches those files from its model endpoint.
-
-[Changelog](doc/changelog/CHANGELOG.md) · [Organization setup](doc/ORG_SETUP.md)
+[TEST.md](doc/test/TEST.md) · [CHANGELOG](doc/changelog/CHANGELOG.md) · [ORG_SETUP](doc/ORG_SETUP.md)

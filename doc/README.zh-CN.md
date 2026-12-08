@@ -1,6 +1,8 @@
 # MuJoCo 网页查看器
 
-[English](../README.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+[English](../README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
+在浏览器中观看运行中的 MuJoCo 仿真。
 
 ## 工作原理
 
@@ -8,47 +10,85 @@
 
 ## 快速开始
 
-启动模拟器的 `stream` 服务后，在同一网络运行以下命令。
+先启动模拟器流，再构建并运行查看器。打开 http://localhost:5174。拖动可旋转视角，滚动可缩放。开始绘制后状态提示会隐藏，流停滞时会重新出现。
 
 ```bash
-docker build --target runtime -t mujoco-web-viewer .
-docker run --rm --network host -e MJ_WS_HOST=127.0.0.1 -e MJ_WS_PORT=9010 mujoco-web-viewer
+just docker build
+just docker run -t runtime -d
 ```
 
-打开 `http://localhost:5173`。浏览器必须能够访问模拟器地址。拖动可旋转视角，滚动可缩放。页面显示连接状态及丢弃的异常帧数。
+## 已发布镜像
+
+维护者发布首版后即可拉取并运行固定版本镜像。模拟器以后台模式启动 stream 时，通过主机网络启动各项目的查看器，并在停止时移除。用 `MJ_VIEWER_IMAGE` 覆盖镜像，用 `MJ_SKIP_STREAM_POST_RUN=1` 跳过启动，或用 `POST_RUN_DRYRUN=1` 显示启动命令。钩子转发流主机、端口和验证密钥，并以只读方式挂载已有的 `config/host.yaml`。
+
+| Git tag | GHCR image |
+| --- | --- |
+| `v0.1.0` | `ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0` |
+
+```bash
+docker pull ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-lab/mujoco_web_viewer:0.1.0
+```
 
 ## 配置
 
-| 变量 | 默认值 | 用途 |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `MJ_WS_HOST` | `127.0.0.1` | 模拟器的 IPv4 地址或 DNS 名称 |
-| `MJ_WS_PORT` | `9010` | HTTP 和 WebSocket 共用端口 |
-| `MJ_WS_AUTH_KEY` | 空 | WebSocket 验证密钥 |
-| `SERVE_PORT` | `5173` | 静态服务端口 |
+| `MJ_WS_HOST` | `127.0.0.1` | 模拟器主机 |
+| `MJ_WS_PORT` | `9010` | 模拟器的 HTTP 和 WebSocket 端口 |
+| `MJ_WS_AUTH_KEY` | `—` | WebSocket 密钥，最多 256 个 A–Z a–z 0–9 . _ ~ - 字符 |
+| `SERVE_PORT` | `5174` | 查看器 TCP 端口或 tcp://host:port |
+| `EXAMPLE_PORT` | `8080` | 示例 TCP 端口或 tcp://host:port |
+| `VIEWER_HOST_CONFIG` | `/etc/host.yaml` | 主机 YAML 路径 |
+| `VIEWER_APP_DIR` | `/app` | 本地测试使用的资产根目录 |
+| `VIEWER_EXAMPLE` | `0` | 示例镜像使用的内部开关 |
+| `HOME` | `/home/user` | 容器用户主目录 |
+| `NO_UPDATE_CHECK` | `1` | 禁用静态服务器更新检查 |
+| `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | 测试镜像中的 Chromium 路径 |
 
-`/etc/host.yaml` 的 `network.public_ip` 可以覆盖主机地址。生产版在启动时注入设置，并忽略网址查询参数。能读取网页程序的人也能读取密钥，使用密钥时请限制静态服务的访问范围。
+可挂载主机 YAML，通过 `network.public_ip` 覆盖流主机。请通过环境变量设置端口。 [host.yaml.example](../config/host.yaml.example)
 
-## 多个实例
+## 多实例
 
-为每个查看器设置不同的 `SERVE_PORT`。浏览器会直接连接各查看器启动时指定的模拟器地址。
+每个查看器使用独立的项目和工作目录。在各自的 `setup.local.toml` 设置 `[project].name`，并在环境中设置不同的流端口和查看器端口。需要时可将各自的 URL 嵌入不同的 iframe。
 
 ## 兼容性
 
-串流协议为 `mjviz.v1`，MuJoCo 版本为 3.12.0，浏览器需要 WebGL 2。
+| 组件 | 要求 |
+| --- | --- |
+| 协议 | mjviz.v1 |
+| MuJoCo 引擎和 WASM | 3.12.0 |
+| 浏览器 | WebGL2，已在 Chromium 验证 |
 
-## CI 和发布
+## 已知限制
 
-CI 检查提交署名、Docker 构建，以及 Chromium 连接测试串流的结果。发布标签会向 GHCR 发布运行镜像。
+协议和 WASM 版本固定。会跳过不支持的 MJCF 几何类型。能获取网页程序包的用户可以读取验证密钥。浏览器需要连接查看器和模拟器。
 
-### PR 检查清单
+## 故障排查
 
-- [ ] 启动真实模拟器串流，在本地运行 `MJ_REAL_ORIGIN="http://127.0.0.1:$MJ_WS_PORT" bash script/ci/record_demo.sh`。
-- [ ] 使用 `gh pr create --attach` 或 `gh pr edit --attach` 附上 `.demo-artifacts/demo.mp4`，并在 PR 说明模拟器和模型。
+连接被拒绝或超时时，确认模拟器运行正常、`/healthz` 可访问，且浏览器可访问指定主机和端口。远程浏览器请在挂载配置中指定 `network.public_ip`。启动退出码为 1 表示环境设置或 YAML 无效。查看容器日志并用 F12 打开开发者控制台。
 
-## 开发与测试
+## 示例
 
-使用 Node.js 24，运行 `npm ci`、`npm run dev` 和 `npm test`。开发模式支持 `host`、`port`、`authKey` 查询参数。Chromium、容器测试和演示视频见 [TEST.md](test/TEST.md)。
+试用嵌入式查看器示例。 [README](../examples/embedded-site-demo/README.zh-CN.md)
 
-模拟器使用统一资源转换流程输出的 MJCF 和资源，查看器从模拟器下载这些文件。
+## 冒烟测试
 
-[更新日志](changelog/CHANGELOG.md) · [组织设置](ORG_SETUP.md)
+```bash
+npm ci
+npm test
+bash script/ci/runtime_boot_smoke.sh
+docker build --target e2e-test .
+```
+
+## CI 与发布
+
+Chromium 验证真实模拟器流的运动画面。主分支上的版本标签发布 GitHub Release 和对应的 GHCR 镜像。若需重新推送镜像，请手动运行工作流并选择已有 Release 的标签。
+
+在本地录制真实模拟画面以及流停滞、恢复状态，并在 PR 中内嵌 MP4。请参考录制清单。 [TEST.md](test/TEST.md#pr-checklist)
+
+## 开发和测试
+
+使用 Node.js 24，运行 `npm ci` 和 `npm run dev`。Vite 开发模式接受 `host`、`port`、`authKey` 查询参数。正式镜像使用启动配置。模拟器使用共享资产转换层准备的资源。
+
+[TEST.md](test/TEST.md) · [CHANGELOG](changelog/CHANGELOG.md) · [ORG_SETUP](ORG_SETUP.md)
