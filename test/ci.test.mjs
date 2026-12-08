@@ -37,6 +37,17 @@ test('workflow gates merge queue and releases on verification independently of P
   assert.match(jobs['call-release'].if, /github.event_name == 'push'/);
 });
 
+test('main CI checks tracked files for local identifiers before rollup', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
+  const attribution = jobs['commit-attribution'];
+  const checkout = attribution.steps.findIndex(step => step.uses?.startsWith('actions/checkout@'));
+  const check = attribution.steps.findIndex(step => step.run === 'python3 script/ci/check_local_identifiers.py');
+  assert.ok(checkout >= 0 && check > checkout);
+  assert.equal(attribution.if, undefined);
+  assert.equal(attribution.steps[check].if, undefined);
+  assert.ok(jobs['ci-rollup'].needs.includes('commit-attribution'));
+});
+
 test('Chromium uses the supported Ubuntu image for the pinned Playwright version', () => {
   const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
   assert.equal(jobs['chromium-e2e']['runs-on'], 'ubuntu-24.04');
