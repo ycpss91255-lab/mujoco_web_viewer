@@ -48,7 +48,7 @@ COPY script/read-host-config.mjs /app/script/
 COPY config/serve.json /app/serve.json
 COPY --chmod=0755 ${ENTRYPOINT_FILE} /entrypoint.sh
 COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 USER ${USER_NAME}
 ENV NO_UPDATE_CHECK=1
 EXPOSE 5174
@@ -67,5 +67,6 @@ COPY script/ci/rollup.sh script/ci/
 RUN npm test
 
 FROM runtime AS runtime-test
-COPY script/ci/serve-smoke.sh /tmp/serve-smoke.sh
+COPY script/ci/serve-smoke.sh script/ci/runtime-tools.sh /tmp/
+RUN bash /tmp/runtime-tools.sh
 RUN bash /tmp/serve-smoke.sh
