@@ -1,0 +1,118 @@
+commit-attribution:
+  runs-on: ubuntu-latest
+  timeout-minutes: 5
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Validate release version
+      if: github.ref_type == 'tag'
+      run: bash script/ci/release_version.sh
+    - name: Check commit attribution
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+      run: bash ./.base/script/ci/check_commit_attribution.sh
+
+call-docker-build:
+  permissions:
+    contents: read
+  uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@v0.43.0-rc9
+  with:
+    image_name: mujoco_web_viewer
+    merge_group_same_repo: 'true'
+    build_runtime: true
+    extra_stages: e2e-test,example,example-test
+
+chromium-e2e:
+  runs-on: ubuntu-24.04
+  timeout-minutes: 30
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 24
+        cache: npm
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: ycpss91255-lab/mujoco
+        ref: 065da2adb3115e13b5d34b58a278fd5aefe1219e
+        path: simulator
+        persist-credentials: false
+    - name: Build the pinned simulator stream image
+      run: docker build --build-arg TEST_TOOLS_IMAGE=test-tools:v0.43.0-rc9 --target stream --tag mujoco-stream:viewer-ci simulator
+    - run: npm ci
+    - run: npx playwright install --with-deps chromium
+    - name: Render the streamed model in Chromium using software WebGL
+      run: bash script/ci/real-stream-container.sh mujoco-stream:viewer-ci 2>&1 | tee "$RUNNER_TEMP/viewer-e2e.log"
+      shell: bash
+      env:
+        MJ_REAL_PICTURE: ${{ runner.temp }}/mujoco-scene.png
+    - name: Upload the checked MuJoCo canvas
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: mujoco-real-picture
+        path: ${{ runner.temp }}/mujoco-scene.png
+        if-no-files-found: error
+    - name: Upload browser and container logs
+      if: failure()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: viewer-e2e-failure
+        path: ${{ runner.temp }}/viewer-e2e.log
+
+runtime-boot:
+  strategy:
+    matrix:
+      runner: [ubuntu-24.04, ubuntu-24.04-arm]
+  runs-on: ${{ matrix.runner }}
+  timeout-minutes: 30
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - run: bash script/ci/runtime_boot_smoke.sh
+
+verify-tag-on-main:
+  runs-on: ubuntu-latest
+  timeout-minutes: 5
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      if: github.ref_type == 'tag'
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - if: github.ref_type == 'tag'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: bash script/ci/verify_release.sh
+
+ci-rollup:
+  name: ci-rollup
+  runs-on: ubuntu-latest
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - name: Require all verification checks
+      env:
+        ATTRIBUTION: ${{ needs.commit-attribution.result }}
+        DOCKER_BUILD: ${{ needs.call-docker-build.result }}
+        CHROMIUM: ${{ needs.chromium-e2e.result }}
+        BOOT: ${{ needs.runtime-boot.result }}
+        TAG: ${{ needs.verify-tag-on-main.result }}
+      run: bash script/ci/rollup.sh "$ATTRIBUTION" "$DOCKER_BUILD" "$CHROMIUM" "$BOOT" "$TAG"

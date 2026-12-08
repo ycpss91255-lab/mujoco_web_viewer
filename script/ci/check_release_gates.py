@@ -10,24 +10,12 @@ except ImportError:
     sys.exit(2)
 
 
-CHECKS = {
-    "ATTRIBUTION": "commit-attribution",
-    "DOCKER_BUILD": "call-docker-build",
-    "CHROMIUM": "chromium-e2e",
-    "BOOT": "runtime-boot",
-    "TAG": "verify-tag-on-main",
-}
 ROLLUP = "ci-rollup"
-PICTURE = "chromium-e2e"
 PUBLISHERS = {"call-release", "publish-image"}
+GATE_CONFIG = Path(__file__).with_name("release_gate_jobs.yaml")
 STATUS = {"always", "cancelled", "failure", "success"}
 ROLLUP_SUCCESS = ["needs.ci-rollup.result", "==", "'success'"]
 TOKEN = re.compile(r"'(?:[^']|'')*'|&&|\|\||==|!=|[\w.-]+|[^\s']")
-PUBLISH_COMMAND = re.compile(
-    r"\b(?:docker\s+(?:image\s+)?push|docker\s+buildx\s+build\b[^\n]*--push"
-    r"|gh\s+release\s+(?:create|upload|edit)|git\s+push|npm\s+publish)\b",
-    re.I,
-)
 
 
 class WorkflowLoader(yaml.SafeLoader):
@@ -109,50 +97,13 @@ def publisher_is_gated(condition, explicit):
     return ROLLUP_SUCCESS in terms or ["'success'", "==", "needs.ci-rollup.result"] in terms
 
 
-def steps(job):
-    return job.get("steps", [])
-
-
-def publishes(workflow, job):
-    permissions = job.get("permissions", workflow.get("permissions", {}))
-    if permissions == "write-all" or (
-        isinstance(permissions, dict)
-        and any(permissions.get(scope) == "write" for scope in ("contents", "packages"))
-    ):
-        return True
-    for part in [job, *steps(job)]:
-        action = part.get("uses", "").split("@")[0].casefold()
-        if action.endswith(("/release-worker.yaml", "/publish-worker.yaml")) or action in {
-            "softprops/action-gh-release", "actions/create-release", "actions/upload-release-asset",
-        }:
-            return True
-        push = part.get("with", {}).get("push", False)
-        if push is not False and str(push).casefold() != "false":
-            return True
-        command = part.get("run", "").replace("\\\n", "")
-        if PUBLISH_COMMAND.search(command):
-            return True
-    return False
-
-
 def needs(job):
     value = job.get("needs", [])
-    return [value] if isinstance(value, str) else value
-
-
-def check_driver(job, command, expected_env, shell):
-    driver = command.split()[1]
-    matches = [step for step in steps(job) if driver in step.get("run", "")]
-    if len(matches) != 1:
-        return False
-    step = matches[0]
-    return (
-        step["run"].strip() == command
-        and "if" not in step
-        and step.get("shell") == shell
-        and "working-directory" not in step
-        and step.get("env", {}) == expected_env
-    )
+    if isinstance(value, str):
+        return [value]
+    if not isinstance(value, list) or not all(isinstance(name, str) for name in value):
+        raise ValueError("expected needs to be a job name or list of job names")
+    return value
 
 
 def tag_pattern(glob):
@@ -173,51 +124,44 @@ def tag_matches(globs, tag):
     return matched
 
 
-def violations(workflow, jobs):
-    publishers = PUBLISHERS | {name for name, job in jobs.items() if publishes(workflow, job)}
-    required = set(CHECKS.values()) | publishers | {ROLLUP}
-    for name in sorted(required - jobs.keys()):
+def violations(workflow, jobs, gates):
+    publishers = jobs.keys() - gates.keys()
+    for name in sorted((gates.keys() | PUBLISHERS) - jobs.keys()):
         yield "missing-job", name
 
-    for name in sorted(required & jobs.keys()):
-        job = jobs[name]
-        for part in [job, *steps(job)]:
-            if part.get("continue-on-error", False) is not False:
-                yield "continue-on-error", name
-            if re.search(r"\|\|\s*(?:true\b|:\s*(?:$|[;\n]))", part.get("run", "")):
-                yield "shell-mask", name
+    for name, job in jobs.items():
+        if any(
+            part.get("continue-on-error", False) is not False
+            for part in [job, *job.get("steps", [])]
+        ):
+            yield "continue-on-error", name
 
         if name in publishers:
             if ROLLUP not in needs(job):
                 yield "publisher-needs", name
             if not publisher_is_gated(job.get("if", ""), name == "publish-image"):
                 yield "publisher-if", name
-        if name in CHECKS.values() and "if" in job:
+            continue
+
+        if "if" in job and name != ROLLUP:
             yield "gate-if", name
+        expected = gates[name]
+        if job.get("steps") != expected.get("steps"):
+            yield "gate-steps", name
+        ignored = {"steps", "if", "needs"} if name == ROLLUP else {"steps", "if"}
+        if {key: value for key, value in job.items() if key not in ignored} != {
+            key: value for key, value in expected.items() if key != "steps"
+        }:
+            yield "gate-job", name
 
     rollup = jobs.get(ROLLUP, {})
-    if not set(CHECKS.values()) <= set(needs(rollup)):
+    if not (gates.keys() - {ROLLUP}) <= set(needs(rollup)):
         yield "rollup-needs", ROLLUP
     if ungroup(expression(rollup.get("if", ""))) != ["always", "(", ")"]:
         yield "rollup-if", ROLLUP
 
-    rollup_env = {key: "${{ needs." + name + ".result }}" for key, name in CHECKS.items()}
-    rollup_command = "bash script/ci/rollup.sh " + " ".join(f'"${key}"' for key in CHECKS)
-    picture_command = (
-        'bash script/ci/real-stream-container.sh mujoco-stream:viewer-ci '
-        '2>&1 | tee "$RUNNER_TEMP/viewer-e2e.log"'
-    )
-    drivers = (
-        (ROLLUP, rollup_command, rollup_env, None),
-        (PICTURE, picture_command, {"MJ_REAL_PICTURE": "${{ runner.temp }}/mujoco-scene.png"}, "bash"),
-    )
-    for name, command, env, shell in drivers:
-        job = jobs.get(name, {})
-        if (
-            any("run" in level.get("defaults", {}) or level.get("env") for level in (workflow, job))
-            or not check_driver(job, command, env, shell)
-        ):
-            yield "driver", name
+    if workflow.get("env") or "run" in workflow.get("defaults", {}):
+        yield "driver", "workflow-level env and run defaults can alter gate steps"
 
     push = workflow.get("on", {}).get("push") or {}
     globs = push.get("tags", [])
@@ -234,7 +178,8 @@ def main():
         jobs = workflow["jobs"]
         if not isinstance(jobs, dict) or not jobs:
             raise ValueError("expected a nonempty jobs mapping")
-        errors = list(violations(workflow, jobs))
+        gates = yaml.load(GATE_CONFIG.read_text(encoding="utf-8"), Loader=WorkflowLoader)
+        errors = list(violations(workflow, jobs, gates))
     except (OSError, ValueError, yaml.YAMLError, KeyError, TypeError, AttributeError, re.error) as error:
         print(f"{path}: cannot verify workflow: {error}", file=sys.stderr)
         return 2

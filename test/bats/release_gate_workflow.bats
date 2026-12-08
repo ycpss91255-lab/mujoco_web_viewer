@@ -59,9 +59,9 @@ reject() {
   mutate 'if: always()' 'if: success()'
   reject rollup-if
   mutate 'needs.chromium-e2e.result' "'success'"
-  reject driver
+  reject gate-steps
   mutate 'rollup.sh "$ATTRIBUTION" "$DOCKER_BUILD" "$CHROMIUM" "$BOOT" "$TAG"' 'rollup.sh "$ATTRIBUTION" "$DOCKER_BUILD" "$CHROMIUM" "$BOOT" "$TAG" || true'
-  reject driver
+  reject gate-steps
 }
 
 @test "both known publishers must need rollup" {
@@ -90,7 +90,7 @@ reject() {
   [ "$status" -eq 0 ]
 }
 
-@test "new publishing jobs are derived from workflow signals" {
+@test "new jobs with publishing signals need rollup" {
   local body
   for body in $'    permissions: {packages: write}\n    steps: [{run: echo publish}]' \
     '    uses: owner/base/.github/workflows/release-worker.yaml@v1' \
@@ -108,22 +108,22 @@ reject() {
   mutate '      - name: Render the streamed model in Chromium using software WebGL' $'      - continue-on-error: true\n        name: Render the streamed model in Chromium using software WebGL'
   reject continue-on-error
   mutate 'run: bash script/ci/runtime_boot_smoke.sh' 'run: bash script/ci/runtime_boot_smoke.sh || true'
-  reject shell-mask
+  reject gate-steps
 }
 
 @test "the picture driver runs unconditionally with bash pipefail" {
   mutate '  chromium-e2e:' $'  chromium-e2e:\n    if: false'
   reject gate-if
   mutate '      - name: Render the streamed model in Chromium using software WebGL' $'      - "if": false\n        name: Render the streamed model in Chromium using software WebGL'
-  reject driver
+  reject gate-steps
   mutate "jobs:" $'defaults: {run: {working-directory: simulator}}\njobs:'
   reject driver
   mutate 'shell: bash' 'shell: sh'
-  reject driver
+  reject gate-steps
   mutate 'run: bash script/ci/real-stream-container.sh' 'run: echo script/ci/real-stream-container.sh'
-  reject driver
+  reject gate-steps
   mutate 'tee "$RUNNER_TEMP/viewer-e2e.log"' 'tee "$RUNNER_TEMP/viewer-e2e.log" || true'
-  reject driver
+  reject gate-steps
 }
 
 @test "tag filters admit stable releases and release candidates" {
@@ -133,4 +133,61 @@ reject() {
   reject tag-globs
   mutate "'v[0-9]+.[0-9]+.[0-9]+-*'" "'!v[0-9]+.[0-9]+.[0-9]+-*'"
   reject tag-globs
+}
+
+@test "added steps cannot rewrite a gate driver or run an unpinned action" {
+  local step
+  for step in "run: cd script/ci && printf 'exit 0' > real-stream-container.sh" \
+    "run: sed -i '2i exit 0' script/ci/real-stream-*.sh" \
+    'uses: some/evil-action@v1'; do
+    mutate '      - run: npm ci' "      - $step"$'\n      - run: npm ci'
+    reject gate-steps
+  done
+  mutate '      - name: Require all verification checks' \
+    $'      - run: cd script/ci && echo "exit 0" > rollup.sh\n      - name: Require all verification checks'
+  reject gate-steps
+}
+
+@test "jobs outside the gate chain require rollup regardless of publishing mechanism" {
+  local body
+  for body in \
+    '    steps: [{uses: ncipollo/release-action@v1}]' \
+    '    steps: [{run: gh api -X POST repos/o/r/releases}]' \
+    '    steps: [{run: docker buildx bake --push}]' \
+    '    steps: [{run: docker build --push .}]' \
+    '    steps: [{uses: docker/build-push-action@v7, with: {outputs: "type=registry"}}]' \
+    '    steps: [{run: skopeo copy image docker://ghcr.io/o/r}]' \
+    '    steps: [{run: "d=docker; $d push image"}]' \
+    $'    permissions: {id-token: write}\n    steps: [{uses: pypa/gh-action-pypi-publish@release/v1}]' \
+    $'    uses: owner/repo/.github/workflows/promote.yaml@v1\n    secrets: inherit'; do
+    local runner='    runs-on: ubuntu-latest'
+    [[ "$body" != *'    uses: owner/'* ]] || runner=''
+    mutate 'jobs:' $'jobs:\n  new-publisher:\n'"$runner"$'\n'"$body"
+    reject publisher-needs
+    [[ "$output" == *new-publisher* ]]
+  done
+}
+
+@test "a new job may use implicit rollup success but cannot override it" {
+  local job=$'jobs:\n  new-job:\n    needs: ci-rollup\n    runs-on: ubuntu-latest\n    steps: [{run: echo ready}]'
+  mutate 'jobs:' "$job"
+  run python3 "$checker" "$changed"
+  [ "$status" -eq 0 ]
+  mutate 'jobs:' "$job"$'\n    if: CaNcElLeD() || success()'
+  reject publisher-if
+}
+
+@test "runtime boot cannot mask failure with a successful fallback" {
+  local command='run: bash script/ci/runtime_boot_smoke.sh'
+  mutate "$command" "$command || exit 0"
+  reject gate-steps
+  mutate "$command" "$command || echo skipped"
+  reject gate-steps
+}
+
+@test "other prerequisite jobs cannot gain publishing steps or write permissions" {
+  mutate '      - name: Check commit attribution' $'      - uses: ncipollo/release-action@v1\n      - name: Check commit attribution'
+  reject gate-steps
+  mutate $'  call-docker-build:\n    permissions:\n      contents: read' $'  call-docker-build:\n    permissions:\n      contents: write'
+  reject gate-job
 }
