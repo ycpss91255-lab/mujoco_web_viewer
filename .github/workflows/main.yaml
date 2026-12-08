@@ -56,18 +56,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: ycpss91255-lab/mujoco
-          ref: 3cd31bc5e37369b853103efd83289de650a9a346
+          ref: 065da2adb3115e13b5d34b58a278fd5aefe1219e
           path: simulator
           persist-credentials: false
-      - name: Install the simulator's stream dependencies
-        run: |
-          python3 -m venv "$RUNNER_TEMP/mj-venv"
-          "$RUNNER_TEMP/mj-venv/bin/pip" install -r simulator/requirements.txt
-          echo "MJ_PYTHON=$RUNNER_TEMP/mj-venv/bin/python" >> "$GITHUB_ENV"
+      - name: Build the pinned simulator stream image
+        run: docker build --build-arg TEST_TOOLS_IMAGE=test-tools:v0.43.0-rc9 --target stream --tag mujoco-stream:viewer-ci simulator
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Render the streamed model in Chromium using software WebGL
-        run: bash script/ci/real-stream.sh simulator 2>&1 | tee "$RUNNER_TEMP/viewer-e2e.log"
+        run: bash script/ci/real-stream-container.sh mujoco-stream:viewer-ci 2>&1 | tee "$RUNNER_TEMP/viewer-e2e.log"
         shell: bash
       - name: Upload browser and container logs
         if: failure()
@@ -77,7 +74,10 @@ jobs:
           path: ${{ runner.temp }}/viewer-e2e.log
 
   runtime-boot:
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
