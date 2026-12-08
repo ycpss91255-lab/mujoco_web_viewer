@@ -1,0 +1,5 @@
+STATUS ["connected | Connected"]
+RAF_FPS 52.3
+WS_FRAMES_PER_S 57.3
+READY_FOR_GRAB
+LOGS ["ws: ws://127.0.0.1:9010/ws","error: Failed to load resource: the server responded with a status of 404 (Not Found)"]
