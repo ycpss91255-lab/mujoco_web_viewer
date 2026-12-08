@@ -11,7 +11,7 @@ Run results without a linked artifact are verifier observations from the origina
 | Published `0.1.0-rc2` pulled by the sim default flow | PASS, digest `sha256:46232ddd…`, label revision 2d1aee5 | Verifier observation |
 | Live rate with hardware WebGL | Pendulum: 59.9 rAF/s, 58.0 WS messages/s, 57.5 distinct canvas frames/s | [Hardware WebGL summary](evidence/r14-claude/pend-gpu-analysis.json) |
 | Live rate with SwiftShader | Pendulum with probe: 35.9 rAF/s (32.8–38.4 per 5 s window), 35.8 distinct canvas frames/s, 57.2 WS state changes/s | [SwiftShader summary](evidence/r14-claude/pend-sw-analysis.json) |
-| Release-gate clip (#12, claimed 16.2 mpdecimate vs 59.8 hash changes) | Original count: 360 distinct decoded frames. Default mpdecimate kept 22, 18, 17, 15, 14 and 11 frames in successive seconds, consistent with the decaying swing | [Release-gate clip](evidence/r14-claude/release-gate-clip-from-pr12.mp4) |
+| Release-gate clip (#12, claimed 16.2 mpdecimate vs 59.8 hash changes) | 360 distinct decoded frames. Default mpdecimate kept 22, 18, 17, 15, 14 and 11 frames in successive seconds, consistent with the decaying swing | [Release-gate clip](evidence/r14-claude/release-gate-clip-from-pr12.mp4) |
 | Real-producer release gate | FIXED (source read): `chromium-e2e` builds the `mujoco` stream stage and checks/uploads the canvas picture; `publish-image` needs `ci-rollup`, which needs `chromium-e2e`. The simulator is pinned to mujoco 065da2a (parity-r2), not current main, so the gate does not test the stream the rc2 sims ship | `.github/workflows/main.yaml` |
 | arm64 runtime | PRESENT (`runtime-boot` matrix incl. `ubuntu-24.04-arm`, since f16d2ce). The R11 Claude "missing" claim was a false FAIL | workflow |
 | Status transitions | PRESENT: `test/e2e/scene.mjs` asserts the stalled text | source read |
@@ -21,9 +21,36 @@ Run results without a linked artifact are verifier observations from the origina
 
 ![pendulum strip](evidence/r14-claude/pend-gpu-strip.png)
 
-Videos: [`pend-gpu-8s.mp4`](evidence/r14-claude/pend-gpu-8s.mp4), [`release-gate-clip-from-pr12.mp4`](evidence/r14-claude/release-gate-clip-from-pr12.mp4). Probe and analyzer: [`probe.mjs`](evidence/r14-claude/probe.mjs), [`analyze.py`](evidence/r14-claude/analyze.py).
+The original 20 s real-time x11grab recordings and per-rAF browser hashes are available for [hardware WebGL](evidence/r14-claude/pend-gpu-probe.json) and [SwiftShader](evidence/r14-claude/pend-sw-probe.json). The browser probe measures canvas changes separately from checksums of decoded recording frames. The hardware excerpt and filmstrip illustrate the scene.
 
-Both pendulum JSON summaries came from uncommitted 20 s x11grab recordings and raw probe JSON. The summaries report 1,200 frames at 60/1 for each source recording. The committed 8 s hardware clip and filmstrip illustrate the scene. Reproducing the summaries requires the original captures and probe logs. The analyzer used default `mpdecimate` thresholds. The committed media have no accompanying zero-threshold `mpdecimate` logs or per-frame source hash logs.
+All four videos report 60/1 for both frame rates. The distinct decoded-frame totals match the zero-threshold filter counts. The release-gate row above and the analysis JSON also report the default-threshold filter results.
+
+| Recording | Decoded frames | Unique decoded hashes | Frame-rate and distinct-frame evidence |
+|---|---:|---:|---|
+| [Hardware WebGL, full capture](evidence/r14-claude/pend-gpu.mp4) | 1,200 | 1,191 | [ffprobe](evidence/r14-claude/pend-gpu-ffprobe.txt), [framemd5](evidence/r14-claude/pend-gpu-framemd5.txt), [zero-threshold mpdecimate](evidence/r14-claude/pend-gpu-mpdecimate-zero.txt) |
+| [SwiftShader, full capture](evidence/r14-claude/pend-sw.mp4) | 1,200 | 1,195 | [ffprobe](evidence/r14-claude/pend-sw-ffprobe.txt), [framemd5](evidence/r14-claude/pend-sw-framemd5.txt), [zero-threshold mpdecimate](evidence/r14-claude/pend-sw-mpdecimate-zero.txt) |
+| [Hardware WebGL, excerpt](evidence/r14-claude/pend-gpu-8s.mp4) | 482 | 482 | [ffprobe](evidence/r14-claude/pend-gpu-8s-ffprobe.txt), [framemd5](evidence/r14-claude/pend-gpu-8s-framemd5.txt), [zero-threshold mpdecimate](evidence/r14-claude/pend-gpu-8s-mpdecimate-zero.txt) |
+| [PR #12 release gate](evidence/r14-claude/release-gate-clip-from-pr12.mp4) | 360 | 360 | [ffprobe](evidence/r14-claude/release-gate-clip-from-pr12-ffprobe.txt), [framemd5](evidence/r14-claude/release-gate-clip-from-pr12-framemd5.txt), [zero-threshold mpdecimate](evidence/r14-claude/release-gate-clip-from-pr12-mpdecimate-zero.txt) |
+
+The committed [probe](evidence/r14-claude/probe.mjs) collected the browser data. Run these commands from `doc/verification/evidence/r14-claude` with Python 3 and FFmpeg 7.1 to reproduce the summaries and video checks.
+
+```sh
+for lane in pend-gpu pend-sw; do
+  python3 analyze.py "$lane-probe.json" "$lane.mp4" a:0:5,b:5:10,c:10:15,d:15:20 |
+    diff -u "$lane-analysis.json" -
+done
+
+for clip in *.mp4; do
+  ffprobe -v error -select_streams v:0 -count_frames \
+    -show_entries stream=r_frame_rate,avg_frame_rate,duration,nb_frames,nb_read_frames \
+    -of default=nw=1 "$clip"
+  ffmpeg -loglevel error -i "$clip" -map 0:v:0 -f framemd5 -
+  ffmpeg -loglevel error -nostats -progress pipe:1 -i "$clip" -map 0:v:0 \
+    -vf mpdecimate=hi=0:lo=0:frac=0 -vsync 0 -f null -
+done
+```
+
+The video checks ran on `core.cyc-nuc-002`. The zero-threshold logs record the final `frame` and `progress` lines.
 
 ## Cross-repo summary (R14, Claude verifier)
 
@@ -69,7 +96,7 @@ MuJoCo warehouse_pushback, hardware WebGL:
 | whole clip | 59.9 | 58.4 | 18.0 | 18.0 | 13.5 |
 
 - **Warehouse observations suggest that idle intervals and small motion lowered the clip-wide distinct-frame rates.** The published clips binned per 0.5–1 s show 0 before the command, 34–60 while driving and 0 after the stop (gazebo #32: 0 for 2 s, 12/60/56/56/34, then 0 for 5.5 s; mujoco #33 per second 1, 0, 18, 36, 36, 37, 18). During driving, the observed canvas change rate rose with the pose change rate. In Gazebo the pallet push itself is a few pixels at the default camera distance, so `mpdecimate` drops it (0/s) while exact hashes still change 24–46/s.
-- **Viewer release-gate clips: the reported default mpdecimate counts are consistent with threshold effects on a small or decaying pendulum swing.** Live with the same rc2 images: Gazebo 56.8 distinct canvas renders/s (WS 58.3/s, rAF 60.0/s, lossless 55.2/s); MuJoCo canvas changes 57–58/s throughout while the mean per-pixel change falls from 0.214 to 0.027 and mpdecimate falls from 45.4 to 11.4/s. All 360 frames of the mujoco #12 clip are exactly distinct.
+- **Viewer release-gate clips: the reported default mpdecimate counts are consistent with threshold effects on a small or decaying pendulum swing.** Live with the same rc2 images: the Gazebo verifier observed 56.8 distinct canvas renders/s (WS 58.3/s, rAF 60.0/s, lossless 55.2/s); MuJoCo canvas changes 57–58/s throughout while the mean per-pixel change falls from 0.214 to 0.027 and mpdecimate falls from 45.4 to 11.4/s. All 360 frames of the mujoco #12 clip are exactly distinct.
 - **SwiftShader with the probe** produced 35.8 distinct canvas frames/s against 57.2 WS state changes/s. This measurement includes the probe’s canvas readback.
 - Physics law clips: every frame is distinct because the on-screen telemetry text changes every frame, so the distinct-frame metric cannot detect a frozen scene there. Measure on a crop without the HUD.
 
