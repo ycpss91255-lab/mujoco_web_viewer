@@ -79,7 +79,28 @@ try {
     return total / count;
   };
   const url = viewer + '/?host=invalid.invalid&port=1&authKey=wrong&MJ_WS_HOST=invalid.invalid';
+  async function holdModel() {
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route('**/model/manifest.json', async route => {
+      await gate;
+      await route.continue();
+    }, { times: 1 });
+    return release;
+  }
+  async function expectModelLoading(release) {
+    try {
+      await page.locator('[data-status="connected"]').waitFor();
+      await delay(5500);
+      assert.equal(await page.locator('#status').getAttribute('data-status'), 'connected',
+        'watchdog must stay off while the model loads');
+    } finally {
+      release();
+    }
+  }
+
   if (fake) {
+    const releaseModel = await holdModel();
     let releaseSocket;
     const socketGate = new Promise(resolve => { releaseSocket = resolve; });
     await page.routeWebSocket('**/ws', async route => {
@@ -93,6 +114,7 @@ try {
     } finally {
       releaseSocket();
     }
+    await expectModelLoading(releaseModel);
   } else {
     await page.goto(url);
   }
@@ -118,7 +140,9 @@ try {
     assert.equal(await page.locator('#status').isHidden(), true);
     fake.malformed();
     await page.getByText('Dropped frames 1', { exact: true }).waitFor();
+    const releaseModel = await holdModel();
     fake.reload();
+    await expectModelLoading(releaseModel);
     await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
     fake.disconnect();
     for (let i = 0; i < 40 && fake.authCount < 2; i++) await delay(100);
