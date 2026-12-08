@@ -8,6 +8,12 @@
 
 此静态网页服务通过 `mjviz.v1` 连接 MuJoCo 模拟器。浏览器使用 MuJoCo 3.12.0 WASM 加载同一份 MJCF 和资源，以 `mj_kinematics` 应用串流中的关节与 mocap 状态，再通过 Three.js 绘制几何体。物理仿真由模拟器执行，查看器容器无需 GPU。
 
+## 前置条件
+
+- 支持 WebGL2 的浏览器。查看器已在 Chromium 上测试。
+- 正在运行的 [MuJoCo 流](https://github.com/ycpss91255-lab/mujoco)，并在浏览器可访问的地址提供 `mjviz.v1`。
+- 下方的容器命令需要支持主机网络模式的 Docker。若要从源码按「快速开始」的命令构建和运行，请安装 `just` 和 Docker Compose v2。
+
 ## 快速开始
 
 先启动模拟器流，再构建并运行查看器。打开 http://localhost:5174。拖动可旋转视角，滚动可缩放。开始绘制后状态提示会隐藏，流停滞时会重新出现。

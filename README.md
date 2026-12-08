@@ -10,6 +10,12 @@ This static browser sidecar connects to the [MuJoCo simulator](https://github.co
 
 See the [viewer architecture decision](doc/adr/0001-static-viewer-sidecar.md).
 
+## Prerequisites
+
+- A WebGL2-capable browser. The viewer is tested in Chromium.
+- A running [MuJoCo stream](https://github.com/ycpss91255-lab/mujoco) serving `mjviz.v1` at an address the browser can reach.
+- Docker with host networking for the container commands below. To build and run from a checkout with the Quick start commands, install `just` and Docker Compose v2.
+
 ## Quick start
 
 Start the simulator stream first, then build and run the viewer. Open http://localhost:5174. Drag to orbit and scroll to zoom. The connection overlay hides when state begins rendering and reappears if updates stall.
