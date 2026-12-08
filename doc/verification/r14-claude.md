@@ -15,7 +15,8 @@ Run results without a linked artifact are verifier observations from the origina
 | Real-producer release gate | FIXED (source read): `chromium-e2e` builds the `mujoco` stream stage and checks/uploads the canvas picture; `publish-image` needs `ci-rollup`, which needs `chromium-e2e`. The simulator is pinned to mujoco 065da2a (parity-r2), not current main, so the gate does not test the stream the rc2 sims ship | `.github/workflows/main.yaml` |
 | arm64 runtime | PRESENT (`runtime-boot` matrix incl. `ubuntu-24.04-arm`, since f16d2ce). The R11 Claude "missing" claim was a false FAIL | workflow |
 | Status transitions | PRESENT: `test/e2e/scene.mjs` asserts the stalled text | source read |
-| Tag-shape check, changed-scope selection, release-blocked report | STILL OPEN | workflow |
+| Release tag shape | PRESENT (source read): `verify-tag-on-main` calls `verify_release.sh`, which validates `vMAJOR.MINOR.PATCH[-PRERELEASE]` and caps tags at 129 characters | [`release_version.sh`](../../script/ci/release_version.sh) |
+| Changed-scope selection, release-blocked report | STILL OPEN | workflow |
 | Final `v0.1.0` | not cut | `git tag` |
 
 ![pendulum strip](evidence/r14-claude/pend-gpu-strip.png)
@@ -106,7 +107,7 @@ On both NUCs, `/cmd_vel` traffic crossed between unrelated stacks on the shared 
 | 12 | `script/test`, pre-push, scope groups, GUI runtime test, upstream tracking bot, release-tree check, UID matrix, linters, CONTRIBUTING/PR template/dependabot | STILL OPEN (out of R12 scope) | source read |
 | 13 | Docs: differences from official image, stopping a driver, cache table, physics ADRs/CONTEXT | STILL OPEN | source read |
 | 14 | Docker `base` UID-probe stage | STILL OPEN | Dockerfile |
-| 15 | Viewer tag-shape check, changed-scope selection, release-blocked report | STILL OPEN | workflows |
+| 15 | Viewer tag-shape check, changed-scope selection, release-blocked report | MuJoCo tag-shape check FIXED; changed-scope selection and release-blocked report STILL OPEN | [`release_version.sh`](../../script/ci/release_version.sh), workflows |
 | 16 | Viewer status-transition e2e | PRESENT (gazebo `mock.mjs` stalled→ended, mujoco `scene.mjs` stalled) | source read |
 | 17 | mujoco_web_viewer arm64 runtime | PRESENT, and already present at R11 (f16d2ce): the R11 Claude claim was a false FAIL | workflow |
 | 18 | Collision approximation / fork insertion experiments | STILL OPEN (asset layer, out of scope) | — |
