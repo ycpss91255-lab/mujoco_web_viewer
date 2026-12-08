@@ -79,7 +79,23 @@ try {
     return total / count;
   };
   const url = viewer + '/?host=invalid.invalid&port=1&authKey=wrong&MJ_WS_HOST=invalid.invalid';
-  await page.goto(url);
+  if (fake) {
+    let releaseSocket;
+    const socketGate = new Promise(resolve => { releaseSocket = resolve; });
+    await page.routeWebSocket('**/ws', async route => {
+      await socketGate;
+      route.connectToServer();
+    });
+    await page.goto(url);
+    try {
+      await page.getByText(`Connecting to ${source.host}`, { exact: true })
+        .waitFor({ timeout: 3000 });
+    } finally {
+      releaseSocket();
+    }
+  } else {
+    await page.goto(url);
+  }
   await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached', timeout: 20000 });
   assert.equal(await page.locator("#status").isHidden(), true);
   if (env.VIEWER_EXAMPLE === "1") {
