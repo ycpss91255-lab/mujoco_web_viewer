@@ -18,7 +18,7 @@ docker build --target example-test .
 bash script/ci/runtime_boot_smoke.sh
 ```
 
-`release_gate_workflow.bats` runs in `devel-test` with PyYAML. It checks `main.yaml` and mutated copies. The five prerequisite jobs and rollup steps are pinned in `script/ci/release_gate_jobs.yaml`. Every other job must need a successful rollup. Update the pinned definitions alongside intentional gate changes.
+`release_gate_workflow.bats` runs in `devel-test` with PyYAML. It checks `main.yaml` and mutated copies. The five prerequisite jobs and rollup steps are pinned in `script/ci/release_gate_jobs.yaml`. Publishing jobs must depend on a successful rollup. This includes mutating `gh api` calls and reusable workflow calls with secrets or write permissions. Jobs that only run read-only `gh api` calls with no write permissions, containers, services, or execution overrides can run without rollup, as can reusable workflow calls with no secrets or write permissions. Update the pinned definitions alongside intentional gate changes.
 
 **What this cannot see.** The checker inspects `main.yaml`, recognizes structural condition forms, and probes one stable tag and one RC tag. Coverage ends at the workflow boundary. Driver behavior, called workflows and actions, other workflow files, and GitHub settings are outside this check.
 

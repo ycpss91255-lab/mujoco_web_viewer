@@ -22,7 +22,7 @@ PY
 reject() {
   run python3 "$checker" "$changed"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"[$1]"* ]]
+  [[ "$output" == *"[$1]"${2:+" $2"}* ]]
 }
 
 @test "the checked-in workflow enforces release gates" {
@@ -190,4 +190,83 @@ reject() {
   reject gate-steps
   mutate $'  call-docker-build:\n    permissions:\n      contents: read' $'  call-docker-build:\n    permissions:\n      contents: write'
   reject gate-job
+}
+
+@test "mutating gh api calls identify the publishing gate job" {
+  local flags
+  for flags in '-X POST' '-XPOST' '--method POST' '--METHOD=put' '--method PaTcH' \
+    $'--method \\\n          DELETE' '-f name=value' '-F draft=true' '-fname=value' \
+    '--field draft=true' '--raw-field=name=value' '--input payload.json' \
+    '-iXPOST' '-if k=v' '-iF k=v' '-iX POST'; do
+    mutate '      - name: Check commit attribution' \
+      $'      - run: |\n          gh api repos/o/r/releases '"$flags"$'\n      - name: Check commit attribution'
+    reject publisher-needs commit-attribution
+  done
+}
+
+@test "read-only gh api calls can run without rollup" {
+  local flags
+  for flags in '' '-X GET' '--method=GET -f per_page=1' '--method HEAD' \
+    '-iXGET -if per_page=1' '-iH X-Test:example'; do
+    mutate 'jobs:' $'jobs:\n  api-reader:\n    runs-on: ubuntu-latest\n    permissions: {contents: read}\n    env: {LANG: C}\n    steps:\n      - run: gh api repos/o/r/releases '"$flags"
+    run python3 "$checker" "$changed"
+    [ "$status" -eq 0 ]
+  done
+}
+
+@test "combined gh api short flags cannot bypass rollup on a new job" {
+  local flags
+  for flags in '-iXPOST' '-if k=v' '-iF k=v'; do
+    mutate 'jobs:' $'jobs:\n  api-writer:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gh api repos/o/r/releases '"$flags"
+    reject publisher-needs api-writer
+  done
+}
+
+@test "gh api jobs with containers or unsafe environment require rollup" {
+  local setting
+  for setting in '    container: example/image' '    services: {db: {image: example/image}}' \
+    '    env: {TOKEN: "${{ secrets.X }}"}' '    env: {GH_TOKEN: custom}' \
+    '    env: {BASH_ENV: setup.sh}' '    env: {ENV: setup.sh}' \
+    '    env: {PATH: custom}' '    env: {LD_PRELOAD: custom}'; do
+    mutate 'jobs:' $'jobs:\n  api-reader:\n    runs-on: ubuntu-latest\n'"$setting"$'\n    steps:\n      - run: gh api repos/o/r/releases'
+    reject publisher-needs api-reader
+  done
+}
+
+@test "gh api jobs with unsafe step or workflow configuration require rollup" {
+  mutate 'jobs:' $'jobs:\n  api-reader:\n    runs-on: ubuntu-latest\n    steps:\n      - env: {TOKEN: "${{ secrets.X }}"}\n        run: gh api repos/o/r/releases'
+  reject publisher-needs api-reader
+  mutate 'jobs:' $'env: {GH_HOST: example.invalid}\njobs:\n  api-reader:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gh api repos/o/r/releases'
+  reject publisher-needs api-reader
+  mutate 'jobs:' $'defaults: {run: {shell: custom}}\njobs:\n  api-reader:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gh api repos/o/r/releases'
+  reject publisher-needs api-reader
+}
+
+@test "privileged reusable workflow calls identify the publishing gate job" {
+  local use access original
+  original=$(sed -n '/^  call-docker-build:$/,+3p' "$workflow")
+  for use in './.github/workflows/worker.yml' 'owner/repo/.github/workflows/worker.yaml@v1'; do
+    for access in '    secrets: inherit' '    secrets: {token: "${{ secrets.WORKER_TOKEN }}"}' \
+      '    permissions: write-all' '    permissions: {contents: write}'; do
+      mutate "$original" $'  call-docker-build:\n'"$access"$'\n    uses: '"$use"
+      reject publisher-needs call-docker-build
+    done
+  done
+}
+
+@test "unprivileged reusable workflow calls can run without rollup" {
+  local use permissions
+  for use in './.github/workflows/reader.yaml' 'owner/repo/.github/workflows/reader.yml@refs/heads/main'; do
+    for permissions in 'contents: read' ''; do
+      mutate 'jobs:' $'jobs:\n  reusable-reader:\n    uses: '"$use"$'\n    secrets: {}\n    permissions: {'"$permissions"'}'
+      run python3 "$checker" "$changed"
+      [ "$status" -eq 0 ]
+    done
+  done
+}
+
+@test "reusable workflow calls inherit explicit workflow write permissions" {
+  mutate 'jobs:' $'permissions: {contents: write}\njobs:\n  inherited-writer:\n    uses: ./.github/workflows/worker.yaml\n  limited-reader:\n    uses: ./.github/workflows/reader.yaml\n    permissions: read-all'
+  reject publisher-needs inherited-writer
+  [[ "$output" != *limited-reader* ]]
 }
