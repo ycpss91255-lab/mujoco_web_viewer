@@ -58,3 +58,25 @@ export function textureCoordinates(shape, { type, size: [x, y, z], texture, uvs 
   }
   shape.setAttribute('uv', uv);
 }
+
+
+export function planeMaterial(properties, { ambient, diffuse }) {
+  const material = new THREE.MeshBasicMaterial(properties);
+  material.onBeforeCompile = shader => {
+    shader.uniforms.headlightAmbient = { value: new THREE.Vector3(...ambient) };
+    shader.uniforms.headlightDiffuse = { value: new THREE.Vector3(...diffuse) };
+    shader.vertexShader = `varying float headlightCosine;
+${shader.vertexShader}`.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      headlightCosine = max(normalize(normalMatrix * vec3(0.0, 0.0, 1.0)).z, 0.0);
+    `);
+    shader.fragmentShader = `uniform vec3 headlightAmbient;
+uniform vec3 headlightDiffuse;
+varying float headlightCosine;
+${shader.fragmentShader}`.replace('#include <colorspace_fragment>', `
+      #include <colorspace_fragment>
+      gl_FragColor.rgb *= clamp(headlightAmbient + headlightDiffuse * headlightCosine, 0.0, 1.0);
+    `);
+  };
+  return material;
+}

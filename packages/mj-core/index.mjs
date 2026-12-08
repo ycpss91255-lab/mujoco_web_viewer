@@ -74,6 +74,14 @@ function geomDescriptions({ mj, model }) {
   const textureIds = model.mat_texid;
   const repeats = model.mat_texrepeat;
   const uniforms = model.ntex > 0 && model.nmat > 0 ? textureUniforms(mj, model, textureIds, repeats) : [];
+  let headlight;
+  if (model.nlight === 0) {
+    const light = model.vis.headlight;
+    headlight = {
+      ambient: light.active ? Array.from(light.ambient) : [.3, .3, .3],
+      diffuse: light.active ? Array.from(light.diffuse) : [0, 0, 0],
+    };
+  }
   const textureImages = new Map();
   return Array.from({ length: model.ngeom }, (_, i) => {
     const type = names.get(model.geom_type[i]);
@@ -99,6 +107,7 @@ function geomDescriptions({ mj, model }) {
           const data = model.tex_data.slice(address, address + width * height * channels);
           textureImages.set(texture, { width, height, channels, data });
         }
+        if (type === 'plane' && headlight) geom.headlight = headlight;
         geom.texture = {
           ...textureImages.get(texture),
           repeat: repeats.slice(2 * material, 2 * material + 2),

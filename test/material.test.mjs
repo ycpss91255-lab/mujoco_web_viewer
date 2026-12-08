@@ -99,3 +99,14 @@ test('scales finite plane repeats and anchors infinite plane UVs in world units'
     shape.dispose();
   }
 });
+
+test('uses MuJoCo headlight terms for textured floors without authored lights', { timeout: 8000 }, async t => {
+  const [floor] = await compiledGeoms(t, `
+    <texture name="checker" type="2d" builtin="checker" width="2" height="2"/>
+    <material name="ground" texture="checker"/>
+  `, '<geom type="plane" size="4 6 .1" material="ground"/>');
+  assert.deepEqual(floor.headlight, {
+    ambient: Array(3).fill(Math.fround(.1)),
+    diffuse: Array(3).fill(Math.fround(.4)),
+  });
+});
