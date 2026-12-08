@@ -1,2 +1,5 @@
 network:
   public_ip: "192.0.2.10"
+
+# Set SERVE_PORT in the environment (default 5174).
+# Set MJ_WS_PORT in the environment (default 9010).

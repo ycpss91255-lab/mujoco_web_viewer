@@ -51,7 +51,7 @@ COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
 USER ${USER_NAME}
 ENV NO_UPDATE_CHECK=1
-EXPOSE 5173
+EXPOSE 5174
 ENTRYPOINT ["/usr/local/lib/base/entrypoint.sh"]
 CMD ["sh", "-c", "exec node /app/node_modules/serve/build/main.js --config /app/serve.json --no-port-switching --listen \"$SERVE_PORT\" /app/dist"]
 
