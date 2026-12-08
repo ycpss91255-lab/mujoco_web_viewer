@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 import re
+import shlex
 import sys
 
 try:
@@ -16,6 +17,19 @@ GATE_CONFIG = Path(__file__).with_name("release_gate_jobs.yaml")
 STATUS = {"always", "cancelled", "failure", "success"}
 ROLLUP_SUCCESS = ["needs.ci-rollup.result", "==", "'success'"]
 TOKEN = re.compile(r"'(?:[^']|'')*'|&&|\|\||==|!=|[\w.-]+|[^\s']")
+REUSABLE_WORKFLOW = re.compile(
+    r"\./\.github/workflows/[^/@\s]+\.ya?ml"
+    r"|[^/@\s]+/[^/@\s]+/\.github/workflows/[^/@\s]+\.ya?ml@[^\s]+"
+)
+API_DATA_FLAGS = {"-f", "--field", "--raw-field", "--input"}
+API_VALUE_FLAGS = API_DATA_FLAGS | {
+    "-x", "--method", "-h", "--header", "-q", "--jq", "-t", "--template",
+    "-p", "--cache", "--hostname", "--preview",
+}
+API_SWITCHES = {"--include", "-i", "--paginate", "--silent", "--slurp", "--verbose"}
+READ_METHODS = {"get", "head"}
+EXECUTION_ENV = {"BASH_ENV", "ENV", "PATH"}
+EXECUTION_ENV_PREFIXES = ("BASH_FUNC_", "GH_", "LD_")
 
 
 class WorkflowLoader(yaml.SafeLoader):
@@ -124,8 +138,105 @@ def tag_matches(globs, tag):
     return matched
 
 
+def gh_api_flags(arguments):
+    for argument in arguments:
+        if argument == "--":
+            break
+        if argument.startswith("--"):
+            flag, equals, value = argument.partition("=")
+            flag = flag.casefold()
+            if flag in API_VALUE_FLAGS and not equals:
+                value = next(arguments, "")
+            yield flag, value
+        elif argument.startswith("-"):
+            for index, shorthand in enumerate(argument[1:], start=2):
+                flag = "-" + shorthand.casefold()
+                remainder = argument[index:]
+                if flag in API_VALUE_FLAGS:
+                    yield flag, remainder.removeprefix("=") if remainder else next(arguments, "")
+                    break
+                yield flag, ""
+                if flag not in API_SWITCHES or remainder.startswith("="):
+                    break
+
+
+def gh_api_method(command):
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return None
+    if [token.casefold() for token in tokens[:2]] != ["gh", "api"]:
+        return None
+
+    method = None
+    has_data = False
+    has_unknown_option = False
+    for flag, value in gh_api_flags(iter(tokens[2:])):
+        if flag in API_VALUE_FLAGS:
+            if flag in {"-x", "--method"}:
+                method = value.casefold()
+            has_data |= flag in API_DATA_FLAGS
+        elif flag not in API_SWITCHES:
+            has_unknown_option = True
+    if method in READ_METHODS and has_unknown_option:
+        return "unknown"
+    if method:
+        return method
+    if has_data:
+        return "post"
+    return "unknown" if has_unknown_option else "get"
+
+
+def write_permissions(permissions):
+    if isinstance(permissions, dict):
+        return "write" in permissions.values()
+    return permissions == "write-all"
+
+
+def has_execution_override(part):
+    return any(
+        key.upper() in EXECUTION_ENV
+        or key.upper().startswith(EXECUTION_ENV_PREFIXES)
+        or re.search(r"\${{[^}]*\bsecrets\b", str(value), re.IGNORECASE)
+        for key, value in part.get("env", {}).items()
+    )
+
+
+def is_publisher(name, job, workflow, gates):
+    if name in PUBLISHERS:
+        return True
+
+    permissions = job.get("permissions", workflow.get("permissions"))
+    uses = job.get("uses", "")
+    if REUSABLE_WORKFLOW.fullmatch(uses):
+        return bool(
+            job.get("secrets") or write_permissions(permissions)
+            or re.search(r"/release-worker\.ya?ml(?:@|$)", uses)
+        )
+
+    steps = job.get("steps", [])
+    scripts = [step.get("run", "").replace("\\\n", "") for step in steps]
+    commands = [line for script in scripts for line in script.splitlines() if line.strip()]
+    methods = [gh_api_method(command) for command in commands]
+    if any(method and method not in READ_METHODS for method in methods):
+        return True
+    if name in gates:
+        return False
+
+    return (
+        write_permissions(permissions)
+        or "container" in job
+        or bool(job.get("services"))
+        or any(has_execution_override(part) for part in (workflow, job, *steps))
+        or not methods
+        or any(method not in READ_METHODS for method in methods)
+        or any(re.search(r"[#;&|<>()`$]", command) for command in commands)
+        or any("uses" in step or "shell" in step for step in steps)
+        or any("shell" in part.get("defaults", {}).get("run", {}) for part in (workflow, job))
+    )
+
+
 def violations(workflow, jobs, gates):
-    publishers = jobs.keys() - gates.keys()
     for name in sorted((gates.keys() | PUBLISHERS) - jobs.keys()):
         yield "missing-job", name
 
@@ -136,11 +247,12 @@ def violations(workflow, jobs, gates):
         ):
             yield "continue-on-error", name
 
-        if name in publishers:
+        if is_publisher(name, job, workflow, gates):
             if ROLLUP not in needs(job):
                 yield "publisher-needs", name
             if not publisher_is_gated(job.get("if", ""), name == "publish-image"):
                 yield "publisher-if", name
+        if name not in gates:
             continue
 
         if "if" in job and name != ROLLUP:
