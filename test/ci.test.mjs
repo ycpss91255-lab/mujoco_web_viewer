@@ -112,3 +112,15 @@ test('v0.1.0 resolves to its commit on main and manual publishing requires a Rel
   assert.match(verify(main, 'v0.1.0', 'workflow_dispatch').stderr, /Release.*required/);
   assert.equal(verify(main, 'v0.1.0', 'workflow_dispatch', '1').status, 0);
 });
+
+test('real-stream acceptance runs the physics producer without a native GL backend', t => {
+  const root = mkdtempSync('/tmp/mj-headless-test-');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const probe = root + '/python';
+  writeFileSync(probe, '#!/bin/sh\nprintf "Simulator GL backend: %s\\n" "$MUJOCO_GL"\nexit 1\n',
+    { mode: 0o755 });
+  const result = spawnSync('bash', ['script/ci/real-stream.sh', root], {
+    encoding: 'utf8', env: { ...process.env, MJ_PYTHON: probe, MUJOCO_GL: 'egl' },
+  });
+  assert.match(result.stdout, /Simulator GL backend: disable/);
+});
