@@ -133,3 +133,17 @@ test('local real-stream recording uses the simulator launcher with native GL dis
   });
   assert.match(result.stdout, /Launcher: stream disable/);
 });
+
+test('release verification requires an uploaded picture from the real stream', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
+  const steps = jobs['chromium-e2e'].steps;
+  const run = steps.findIndex(step => step.run?.includes('real-stream-container.sh'));
+  assert.ok(steps[run].env?.MJ_REAL_PICTURE?.endsWith('/mujoco-scene.png'));
+  const upload = steps.findIndex(step => step.with?.name === 'mujoco-real-picture');
+  assert.ok(upload > run);
+  assert.ok(steps[upload].uses.startsWith('actions/upload-artifact@'));
+  assert.equal(steps[upload].with.path, steps[run].env.MJ_REAL_PICTURE);
+  assert.equal(steps[upload].with['if-no-files-found'], 'error');
+  assert.ok(jobs['ci-rollup'].needs.includes('chromium-e2e'));
+  assert.match(jobs['publish-image'].if, /needs.ci-rollup.result == 'success'/);
+});
