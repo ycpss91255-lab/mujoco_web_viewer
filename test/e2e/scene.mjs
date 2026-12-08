@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -13,6 +13,8 @@ import { startRuntime } from './runtime.mjs';
 const recording = process.env.RECORD_DEMO === '1';
 const external = process.env.MJ_REAL_ORIGIN;
 const demoPid = Number(process.env.MJ_DEMO_PID);
+const picture = process.env.MJ_REAL_PICTURE;
+if (picture) assert.ok(external, 'Picture evidence requires a real MuJoCo stream');
 if (recording) {
   assert.ok(external, 'Recording requires MJ_REAL_ORIGIN');
   assert.ok(Number.isSafeInteger(demoPid) && demoPid > 1, 'Recording requires MJ_DEMO_PID');
@@ -158,6 +160,7 @@ try {
       moved = !(await screenshot(page)).data.equals(first.data);
     }
     assert.ok(moved, 'Real stream geometry did not move');
+    if (picture) await writeFile(picture, PNG.sync.write(first));
   }
   assert.deepEqual(errors, []);
   if (recording) {
