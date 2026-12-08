@@ -48,7 +48,7 @@ test('rollup checks out the script before running it on a hosted runner', () => 
 
 test('build worker requires the browser and example stages', () => {
   const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
-  assert.deepEqual(jobs['call-docker-build'].with.extra_stages?.split(','), ['e2e-test', 'example']);
+  assert.deepEqual(jobs['call-docker-build'].with.extra_stages?.split(','), ['e2e-test', 'example', 'example-test']);
   assert.match(readFileSync('Dockerfile', 'utf8'), /FROM runtime AS e2e-test/);
 });
 

@@ -32,6 +32,13 @@ COPY script/ci/prepare-dist.sh script/ci/
 RUN npm run build \
     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
 
+FROM scene-build AS example-build
+ARG USER_NAME=user
+ARG USER_GROUP=user
+COPY --chown=${USER_NAME}:${USER_GROUP} examples/embedded-site-demo examples/embedded-site-demo
+RUN node node_modules/vite/bin/vite.js build examples/embedded-site-demo \
+    && bash script/ci/prepare-dist.sh examples/embedded-site-demo/dist /src/example-templates
+
 FROM sys AS server-deps
 WORKDIR /server
 COPY package.json package-lock.json ./
@@ -84,3 +91,24 @@ COPY test/fake-server.mjs test/
 COPY test/fixtures test/fixtures
 USER ${USER_NAME}
 RUN VIEWER_IN_IMAGE=1 node test/e2e/scene.mjs
+
+FROM runtime AS example
+ARG USER_NAME=user
+ARG USER_GROUP=user
+USER root
+RUN rm -rf /app/dist /app/templates
+COPY --from=example-build --chown=${USER_NAME}:${USER_GROUP} /src/examples/embedded-site-demo/dist /app/dist
+COPY --from=example-build /src/example-templates /app/templates
+ENV VIEWER_EXAMPLE=1
+EXPOSE 8080
+USER ${USER_NAME}
+
+FROM e2e-test AS example-test
+ARG USER_NAME=user
+ARG USER_GROUP=user
+USER root
+RUN rm -rf /app/dist /app/templates
+COPY --from=example /app/templates /app/templates
+COPY --from=example --chown=${USER_NAME}:${USER_GROUP} /app/dist /app/dist
+USER ${USER_NAME}
+RUN VIEWER_IN_IMAGE=1 VIEWER_EXAMPLE=1 node test/e2e/scene.mjs

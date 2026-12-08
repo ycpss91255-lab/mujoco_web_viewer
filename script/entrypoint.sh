@@ -30,6 +30,9 @@ viewer_render() {
   viewer_port_valid "$port" || viewer_fail MJ_WS_PORT
   [[ "$auth" =~ ^[A-Za-z0-9._~-]{0,256}$ ]] || viewer_fail MJ_WS_AUTH_KEY
 
+  if [[ "${VIEWER_EXAMPLE:-0}" == 1 ]]; then
+    export SERVE_PORT="${EXAMPLE_PORT-8080}"
+  fi
   export SERVE_PORT="${SERVE_PORT-5174}"
   case "$SERVE_PORT" in
     unix:*) viewer_fail "SERVE_PORT (unix: sockets are unsupported)" ;;

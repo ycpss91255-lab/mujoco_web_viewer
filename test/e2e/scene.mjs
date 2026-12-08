@@ -35,6 +35,7 @@ try {
   const image = process.env.VIEWER_IMAGE;
   const env = { ...process.env, MJ_WS_HOST: source.hostname, MJ_WS_PORT: source.port,
     MJ_WS_AUTH_KEY: key, SERVE_PORT: 'tcp://127.0.0.1:' + port };
+  if (env.VIEWER_EXAMPLE === "1") env.EXAMPLE_PORT = env.SERVE_PORT;
   if (image) {
     const runtime = await startRuntime(image, basename(target), env);
     closeServer = () => runtime.close();
@@ -81,6 +82,9 @@ try {
   await page.goto(url);
   await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached', timeout: 20000 });
   assert.equal(await page.locator("#status").isHidden(), true);
+  if (env.VIEWER_EXAMPLE === "1") {
+    assert.equal(await page.locator("#scene-panel canvas").count(), 1);
+  }
   const first = await screenshot(page);
   if (fake) {
     const positions = [orangeCenter(first)];

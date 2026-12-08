@@ -38,7 +38,7 @@ jobs:
       image_name: mujoco_web_viewer
       merge_group_same_repo: 'true'
       build_runtime: true
-      extra_stages: e2e-test,example
+      extra_stages: e2e-test,example,example-test
 
   chromium-e2e:
     runs-on: ubuntu-24.04

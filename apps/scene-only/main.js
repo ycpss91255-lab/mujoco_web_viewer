@@ -56,7 +56,8 @@ function start() {
   scene.background = new THREE.Color('#263245');
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  document.querySelector('main').append(renderer.domElement);
+  const panel = document.querySelector('[data-scene]');
+  panel.append(renderer.domElement);
   const camera = new THREE.PerspectiveCamera(43, 1, .01, 2000);
   camera.up.set(0, 0, 1);
   camera.position.set(3, -7, 3.4);
@@ -71,11 +72,12 @@ function start() {
   let objects = [];
   let frameCamera = false;
   function resize() {
-    camera.aspect = innerWidth / innerHeight;
+    const { clientWidth: width, clientHeight: height } = panel;
+    camera.aspect = width / Math.max(height, 1);
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    renderer.setSize(width, height, false);
   }
-  addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(panel);
   resize();
   renderer.setAnimationLoop(() => renderer.render(scene, camera));
 
