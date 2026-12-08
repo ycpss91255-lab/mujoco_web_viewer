@@ -6,7 +6,7 @@ export MJ_WS_PORT
 MJ_WS_PORT="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
 export MJ_REAL_ORIGIN="http://127.0.0.1:$MJ_WS_PORT"
 export MJ_MODEL="$sim/example/models/pendulum/pendulum.xml"
-export MUJOCO_GL=egl
+export MUJOCO_GL=disable
 log="$(mktemp)"
 (
   cd "$sim"
