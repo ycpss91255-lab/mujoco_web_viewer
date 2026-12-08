@@ -51,29 +51,52 @@ function dispose(state) {
   state?.model.delete();
 }
 
-function textureUniforms(mj, model, textureIds, repeats) {
+function textureUniforms(mj, model, data) {
   try {
     return model.mat_texuniform;
   } catch (error) {
-    if (mj.mj_versionString() !== '3.12.0') throw error;
-    const alignment = 64;
-    const align = offset => Math.ceil(offset / alignment) * alignment;
-    const offset = align(textureIds.byteOffset + textureIds.byteLength);
-    const count = Number(model.nmat);
-    if (repeats.buffer !== textureIds.buffer || repeats.byteOffset !== align(offset + count)) throw error;
-    const uniforms = new Uint8Array(textureIds.buffer, offset, count);
-    if (uniforms.some(value => value > 1)) throw error;
-    return uniforms;
+    if (!error.message.includes('memory_viewIbEE')) throw error;
   }
+
+  const uniforms = new Uint8Array(model.nmat);
+  const scene = new mj.MjvScene(model, model.ngeom);
+  const options = new mj.MjvOption();
+  const perturb = new mj.MjvPerturb();
+  try {
+    options.geomgroup.fill(1);
+    options.flags[mj.mjtVisFlag.mjVIS_TEXTURE.value] = 1;
+    const { mjCAT_STATIC, mjCAT_DYNAMIC } = mj.mjtCatBit;
+    mj.mjv_addGeoms(model, data, options, perturb, mjCAT_STATIC.value | mjCAT_DYNAMIC.value, scene);
+    const geoms = scene.geoms;
+    try {
+      for (let i = 0; i < geoms.size(); i++) {
+        const geom = geoms.get(i);
+        try {
+          if (geom.objtype === mj.mjtObj.mjOBJ_GEOM.value && geom.matid >= 0) {
+            uniforms[geom.matid] = geom.texuniform;
+          }
+        } finally {
+          geom.delete();
+        }
+      }
+    } finally {
+      geoms.delete();
+    }
+  } finally {
+    perturb.delete();
+    options.delete();
+    scene.delete();
+  }
+  return uniforms;
 }
 
-function geomDescriptions({ mj, model }) {
+export function geomDescriptions({ mj, model, data }) {
   const names = new Map(['PLANE', 'SPHERE', 'CAPSULE', 'CYLINDER', 'BOX', 'ELLIPSOID', 'MESH']
     .map(name => [mj.mjtGeom['mjGEOM_' + name].value, name.toLowerCase()]));
   const { mjNTEXROLE, mjTEXROLE_RGB, mjTEXROLE_RGBA } = mj.mjtTextureRole;
+  const uniforms = model.ntex > 0 && model.nmat > 0 && model.ngeom > 0 ? textureUniforms(mj, model, data) : [];
   const textureIds = model.mat_texid;
   const repeats = model.mat_texrepeat;
-  const uniforms = model.ntex > 0 && model.nmat > 0 ? textureUniforms(mj, model, textureIds, repeats) : [];
   let headlight;
   if (model.nlight === 0) {
     const light = model.vis.headlight;
