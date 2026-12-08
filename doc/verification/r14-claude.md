@@ -2,14 +2,16 @@
 
 Independent Claude verification of the rc2 candidate against the Isaac repos themselves (isaac, omniverse_web_viewer, isaac_physics_test). This file holds the part of the verdict about this repo plus the cross-repo summary. Evidence: [`evidence/r14-claude/`](evidence/r14-claude/).
 
+Run results without a linked artifact are verifier observations from the original check. Cross-repo source findings refer to the revisions listed below.
+
 ## mujoco_web_viewer (rc2 = 2d1aee5)
 
 | Check | Result | Evidence |
 |---|---|---|
-| Published `0.1.0-rc2` pulled by the sim default flow | PASS, digest `sha256:46232ddd…`, label revision 2d1aee5 | mujoco r14-claude evidence |
-| Live rate with hardware WebGL | rAF ~60/s, WS 58.4/s, canvas changes at the state rate (57–58/s on the pendulum) | `pend-gpu-analysis.json` |
-| Live rate with SwiftShader | **drops frames**: 42 rAF/s (31–36 with the probe) vs 58 states/s | `pend-sw-analysis.json` |
-| Release-gate clip (#12, claimed 16.2 mpdecimate vs 59.8 hash changes) | all 360 frames exactly distinct; mpdecimate keeps 22, 18, 17, 15, 14, 11 per second as the swing decays. Verdict: mpdecimate threshold artifact on a small decaying swing, not dropped frames | `release-gate-clip-from-pr12.mp4` |
+| Published `0.1.0-rc2` pulled by the sim default flow | PASS, digest `sha256:46232ddd…`, label revision 2d1aee5 | Verifier observation |
+| Live rate with hardware WebGL | Pendulum: 59.9 rAF/s, 58.0 WS messages/s, 57.5 distinct canvas frames/s | [Hardware WebGL summary](evidence/r14-claude/pend-gpu-analysis.json) |
+| Live rate with SwiftShader | Pendulum with probe: 35.9 rAF/s (32.8–38.4 per 5 s window), 35.8 distinct canvas frames/s, 57.2 WS state changes/s | [SwiftShader summary](evidence/r14-claude/pend-sw-analysis.json) |
+| Release-gate clip (#12, claimed 16.2 mpdecimate vs 59.8 hash changes) | Original count: 360 distinct decoded frames. Default mpdecimate kept 22, 18, 17, 15, 14 and 11 frames in successive seconds, consistent with the decaying swing | [Release-gate clip](evidence/r14-claude/release-gate-clip-from-pr12.mp4) |
 | Real-producer release gate | FIXED (source read): `chromium-e2e` builds the `mujoco` stream stage and checks/uploads the canvas picture; `publish-image` needs `ci-rollup`, which needs `chromium-e2e`. The simulator is pinned to mujoco 065da2a (parity-r2), not current main, so the gate does not test the stream the rc2 sims ship | `.github/workflows/main.yaml` |
 | arm64 runtime | PRESENT (`runtime-boot` matrix incl. `ubuntu-24.04-arm`, since f16d2ce). The R11 Claude "missing" claim was a false FAIL | workflow |
 | Status transitions | PRESENT: `test/e2e/scene.mjs` asserts the stalled text | source read |
@@ -18,7 +20,9 @@ Independent Claude verification of the rc2 candidate against the Isaac repos the
 
 ![pendulum strip](evidence/r14-claude/pend-gpu-strip.png)
 
-Videos: [`pend-gpu-8s.mp4`](evidence/r14-claude/pend-gpu-8s.mp4), [`release-gate-clip-from-pr12.mp4`](evidence/r14-claude/release-gate-clip-from-pr12.mp4). Probe: [`probe.mjs`](evidence/r14-claude/probe.mjs), [`analyze.py`](evidence/r14-claude/analyze.py).
+Videos: [`pend-gpu-8s.mp4`](evidence/r14-claude/pend-gpu-8s.mp4), [`release-gate-clip-from-pr12.mp4`](evidence/r14-claude/release-gate-clip-from-pr12.mp4). Probe and analyzer: [`probe.mjs`](evidence/r14-claude/probe.mjs), [`analyze.py`](evidence/r14-claude/analyze.py).
+
+Both pendulum JSON summaries came from uncommitted 20 s x11grab recordings and raw probe JSON. The summaries report 1,200 frames at 60/1 for each source recording. The committed 8 s hardware clip and filmstrip illustrate the scene. Reproducing the summaries requires the original captures and probe logs. The analyzer used default `mpdecimate` thresholds. The committed media have no accompanying zero-threshold `mpdecimate` logs or per-frame source hash logs.
 
 ## Cross-repo summary (R14, Claude verifier)
 
@@ -34,13 +38,15 @@ Hosts: core.cyc-nuc-001 (Gazebo), core.cyc-nuc-002 (MuJoCo). Browser: Playwright
 | warehouse_pushback driven by `/cmd_vel` | FIXED: robot y −1.150 → −0.080 m, pallet_0 +0.140 m | FIXED: robot 2.847 m, floor pallet x 1.45 → 3.425 m; requires `MJ_IO_PLUGIN=mjviz.ros:setup_ros`, documented only in `example/README.md` | |
 | Physics re-run (A-212, B-218, D1, load, planar `/cmd_vel`, C-221 artic) | PASS, measurement blocks bit-identical to committed | PASS, identical apart from timestamps | B-218 carried/failed brackets sit below √(2μgL) = 2.078 / 3.285 m/s: Gazebo [1.974, 2.026] and [3.039, 3.121] (2.5–7.5 % low), MuJoCo [1.922, 1.974] and [3.039, 3.121] (5–7.5 % low); both pass only on the 10 % tolerance |
 | `record_demo` 60 fps | FIXED: 60/1, every frame distinct | FIXED; REPRODUCE §3 `--video` commands fail without `imageio_ffmpeg` in the image | |
-| Low distinct-fps clips | static/slow scene + mpdecimate threshold, **not dropped frames** | same, with hardware WebGL; **SwiftShader does drop frames** (31–42 rAF/s vs 58 states/s) | see "Low distinct-frame clips" below |
-| SIM_DIFFERENCES.md | byte-identical in all three repos (sha256 `e61300ee…`), 101 pinned links resolve | | **incomplete/inaccurate**: D1 rows mis-aligned, MuJoCo planar `/cmd_vel` missing, uncovered Isaac items absent, sync check not enforced |
+| Low distinct-fps clips | Original observations suggest static scenes and threshold effects | Hardware pendulum: 57.5 canvas changes/s vs 58.0 WS state changes/s. SwiftShader with probe: 35.8 vs 57.2/s | See the pendulum summaries and warehouse observations below |
+| SIM_DIFFERENCES.md | Byte-identical at the re-read revisions below | MuJoCo planar `/cmd_vel` PASS is recorded; sync is in `ci-rollup` needs in all three repos | Open: D1 row alignment and missing Isaac “no counterpart” rows |
 | Process (36 PRs since R11) | all linked to an issue, noreply author/committer, 0 added code comments | same | mujoco_physics_test #64 (C-221 artic) has no result video |
 
-### Low distinct-frame clips: verdict with source-level evidence
+### Low distinct-frame clips
 
 Method (both engines): a Playwright init script runs before page scripts, forces `preserveDrawingBuffer`, hashes a downsampled canvas readback inside every `requestAnimationFrame` callback and logs rAF timestamps; it wraps `WebSocket` and counts messages whose pose/qpos payload changed (Gazebo: protobuf header removed before hashing). In parallel x11grab records lossless 60 fps; exact per-frame `framemd5` and `mpdecimate` are binned per window.
+
+The following warehouse tables and published warehouse clip counts are original verifier observations. Their source recordings and probe logs are absent from this PR. The Gazebo release-gate measurements below are also verifier observations.
 
 Gazebo warehouse_pushback, README drive (live, rc2):
 
@@ -61,21 +67,22 @@ MuJoCo warehouse_pushback, hardware WebGL:
 | idle end | 59.9 | 58.5 | 0.4 | 0.0 | 0.0 |
 | whole clip | 59.9 | 58.4 | 18.0 | 18.0 | 13.5 |
 
-- **warehouse_pushback, Gazebo 11.0 and MuJoCo 17.3 distinct/s: static scene, not dropped frames.** The published clips binned per 0.5–1 s show 0 before the command, 34–60 while driving and 0 after the stop (gazebo #32: 0 for 2 s, 12/60/56/56/34, then 0 for 5.5 s; mujoco #33 per second 1, 0, 18, 36, 36, 37, 18). In the live runs the canvas changes at the source state rate whenever the state changes. In Gazebo the pallet push itself is a few pixels at the default camera distance, so `mpdecimate` drops it (0/s) while exact hashes still change 24–46/s.
-- **Viewer release-gate clips (gazebo_web_viewer #14 40.7/s, mujoco_web_viewer #12 16.2/s): mpdecimate threshold artifact on a small or decaying pendulum swing.** Live with the same rc2 images: Gazebo 56.8 distinct canvas renders/s (WS 58.3/s, rAF 60.0/s, lossless 55.2/s); MuJoCo canvas changes 57–58/s throughout while the mean per-pixel change falls from 0.214 to 0.027 and mpdecimate falls from 45.4 to 11.4/s. All 360 frames of the mujoco #12 clip are exactly distinct.
-- The renderer ceiling is the WebSocket state rate (about 54–58/s), not 60.
-- **Dropped frames do occur with software WebGL**: MuJoCo with SwiftShader managed 42 rAF/s without the probe (31–36 with it) against 58 states/s. The mujoco #33 evidence was recorded on llvmpipe.
+- **Warehouse observations suggest that idle intervals and small motion lowered the clip-wide distinct-frame rates.** The published clips binned per 0.5–1 s show 0 before the command, 34–60 while driving and 0 after the stop (gazebo #32: 0 for 2 s, 12/60/56/56/34, then 0 for 5.5 s; mujoco #33 per second 1, 0, 18, 36, 36, 37, 18). During driving, the observed canvas change rate rose with the pose change rate. In Gazebo the pallet push itself is a few pixels at the default camera distance, so `mpdecimate` drops it (0/s) while exact hashes still change 24–46/s.
+- **Viewer release-gate clips: the reported default mpdecimate counts are consistent with threshold effects on a small or decaying pendulum swing.** Live with the same rc2 images: Gazebo 56.8 distinct canvas renders/s (WS 58.3/s, rAF 60.0/s, lossless 55.2/s); MuJoCo canvas changes 57–58/s throughout while the mean per-pixel change falls from 0.214 to 0.027 and mpdecimate falls from 45.4 to 11.4/s. All 360 frames of the mujoco #12 clip are exactly distinct.
+- **SwiftShader with the probe** produced 35.8 distinct canvas frames/s against 57.2 WS state changes/s. This measurement includes the probe’s canvas readback.
 - Physics law clips: every frame is distinct because the on-screen telemetry text changes every frame, so the distinct-frame metric cannot detect a frozen scene there. Measure on a crop without the HUD.
 
 ### SIM_DIFFERENCES.md (shared record) state
 
+The first checks below describe the record at the original target revisions. The re-read records the subsequent fixes.
+
 - Merged in all three repos (gazebo_physics_test #69–#71, mujoco_physics_test #69–#71, isaac_physics_test #43–#45); byte-identical (sha256 `e61300eeef218fc3bd5a86b9794550424b4a6231b6dbe66706d8b3a82c3d31e2`); README and COMPARISON link the three copies; all 101 pinned evidence links resolve; `tools/check_sim_differences.py` passes in all three.
-- **Not enforced:** the peer comparison step runs with `continue-on-error: true`, and the `sim-differences-sync` job is not in `ci-rollup` `needs` in any of the three repos. A diverging copy merges green.
+- **Sync gate at the original revisions:** the peer comparison step runs with `continue-on-error: true`, and the `sim-differences-sync` job is not in `ci-rollup` `needs` in any of the three repos. A diverging copy merges green.
 - **D1 rows compare different cases.** Rows are matched by index, but Gazebo's `D1.json` interleaves noFF/FF per stiffness while MuJoCo lists the four noFF cases first. `control_lag_1` therefore puts Gazebo 10 kN/m FF (1.4e−12, law "< 0.08") next to MuJoCo 100 kN/m noFF (2.53) and Isaac 100 kN/m (2.40). Rows `control_lag_1..6`, `backoff_1..6` and `cube_travel_1..6` are not cross-engine comparisons. Fix: key rows by (stiffness, lane).
-- **MuJoCo planar `/cmd_vel` is missing.** The record pins MuJoCo c973e30, before mujoco_physics_test #65 merged the ROS lane inside `exp_planar_drive.py`. The `planar-cmd-vel` row shows MuJoCo N/A, and no MuJoCo result file exists for it to cite.
+- **MuJoCo planar `/cmd_vel` at the original revisions.** The record pins MuJoCo c973e30, before mujoco_physics_test #65 merged the ROS lane inside `exp_planar_drive.py`. The `planar-cmd-vel` row shows MuJoCo N/A, and no MuJoCo result file exists for it to cite.
 - **Isaac items with no counterpart are not recorded at all**: `verify_decomp_pocket`, `verify_real_pallet_insertion`, `verify_pallet_entry_map`, `verify_real_asset_collision`, `verify_collision_import`, `verify_import_fidelity`, `verify_urdf_mesh_collision_path`, `velocity_test.py` (Model B wheel), `exp_modela_usd_stability.py`, the OpenBase `cmd_vel_planar_*` scripts as a dynamic-contact lane, and warehouse_pushback. Each needs a row saying "no counterpart" with the reason.
 
-**Re-read after the check (current main, gazebo_physics_test cea6e90, mujoco_physics_test a5496fa, isaac_physics_test 64f540e):** the record was updated while this verification ran (R15B/R16 PRs). The three copies are again byte-identical (sha256 `78710a2711e26beede43737d8f944bf86d17eb7c03fbf01c9c0cadc9350789a3`); `sim-differences-sync` is now in `ci-rollup` `needs` in all three repos (enforced); the `planar-cmd-vel` row now carries MuJoCo PASS from a MuJoCo ROS trace (e2b94c3). Still open on current main: the D1 rows remain index-matched (`control_lag_1` still compares Gazebo FF 1.4e−12 with MuJoCo/Isaac noFF), and the uncovered Isaac items above still have no rows.
+**Re-read after the check (main at gazebo_physics_test cea6e90, mujoco_physics_test a5496fa, isaac_physics_test 64f540e):** the record was updated while this verification ran (R15B/R16 PRs). The three copies are again byte-identical (sha256 `78710a2711e26beede43737d8f944bf86d17eb7c03fbf01c9c0cadc9350789a3`); `sim-differences-sync` is now in `ci-rollup` `needs` in all three repos (enforced); the `planar-cmd-vel` row now carries MuJoCo PASS from a MuJoCo ROS trace (e2b94c3). Still open at those revisions: the D1 rows remain index-matched (`control_lag_1` still compares Gazebo FF 1.4e−12 with MuJoCo/Isaac noFF), and the uncovered Isaac items above still have no rows.
 
 ### Safety finding: default ROS/Gazebo isolation
 
@@ -117,7 +124,7 @@ No gap was found REGRESSED.
 
 Ranked open items (fix first at the top)
 1. Default ROS/Gazebo isolation (cross-host `/cmd_vel` leakage) in both sims.
-2. SIM_DIFFERENCES: re-key D1 rows, add the MuJoCo planar `/cmd_vel` result, add "no counterpart" rows, make the sync job required.
+2. SIM_DIFFERENCES: re-key D1 rows and add "no counterpart" rows.
 3. Planar `/cmd_vel` lanes in contact with the ground and driven by an external publisher, like Isaac.
 4. Gazebo `Frame.physics_step` filled from the simulation iteration.
 5. MuJoCo: document `MJ_IO_PLUGIN=mjviz.ros:setup_ros` in the top-level README; ship `imageio_ffmpeg` (or document the venv) for REPRODUCE §3.
