@@ -26,9 +26,16 @@ work="$(mktemp -d)"
 project="mj-boot-${work##*.}"
 project="${project,,}"
 image=
-cid=
+started=0
+project_containers() {
+  docker ps -aq --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=runtime
+}
 cleanup() {
-  if [[ -n "$cid" ]]; then docker rm -f "$cid" >/dev/null; fi
+  if (( started )); then
+    while IFS= read -r id; do
+      if [[ -n "$id" ]]; then docker rm -f "$id" >/dev/null || true; fi
+    done < <(project_containers)
+  fi
   if [[ -n "$image" ]]; then docker image rm "$image" >/dev/null; fi
   rm -rf -- "$work"
 }
@@ -57,10 +64,11 @@ expected=()
 ./script/setup.sh apply
 # Use the image name resolved by the same setup wrapper used for deployment.
 image="$(sed -n 's/^DOCKER_HUB_USER=//p' .env.generated)/$(sed -n 's/^IMAGE_NAME=//p' .env.generated):runtime"
-[[ "$image" != /:* ]]
+[[ "$image" == */"$project":runtime ]]
 docker build --target runtime --label owner=mujoco_web_viewer --tag "$image" .
+started=1
 ./script/run.sh -t runtime -d
-cid="$(docker ps -aq --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=runtime)"
+cid="$(project_containers)"
 [[ -n "$cid" ]]
 for attempt in {1..30}; do
   if curl -fsS --max-time 2 "http://127.0.0.1:$port/" > actual-index; then break; fi
