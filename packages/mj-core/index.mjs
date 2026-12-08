@@ -105,6 +105,8 @@ export function geomDescriptions({ mj, model, data }) {
       diffuse: light.active ? Array.from(light.diffuse) : [0, 0, 0],
     };
   }
+  const planeGridLimit = 200;
+  const far = model.vis.map.zfar * model.stat.extent;
   const textureImages = new Map();
   const textureColorSpaces = model.tex_colorspace;
   return Array.from({ length: model.ngeom }, (_, i) => {
@@ -115,6 +117,14 @@ export function geomDescriptions({ mj, model, data }) {
       rgba: model.geom_rgba.slice(4 * i, 4 * i + 4),
     };
     const material = model.geom_matid[i];
+    if (type === 'plane') {
+      geom.planeHalfExtents = Array.from(geom.size.subarray(0, 2), (size, axis) => {
+        if (size > 0) return size;
+        const repeat = material < 0 ? 0 : repeats[2 * material + axis];
+        const padding = repeat > 0 ? 2 / repeat : 2.1 * far / (planeGridLimit - 2);
+        return 1.05 * far + padding;
+      });
+    }
     if (material >= 0) {
       const offset = material * mjNTEXROLE.value;
       const rgb = textureIds[offset + mjTEXROLE_RGB.value];

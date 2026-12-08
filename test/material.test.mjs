@@ -6,8 +6,9 @@ import { textureCoordinates, textureMap } from '../apps/scene-only/texture.js';
 import { connect } from '../packages/mj-core/index.mjs';
 import { startFake } from './fake-server.mjs';
 
-async function compiledGeoms(t, assets, geoms, files) {
+async function compiledGeoms(t, assets, geoms, files, settings = '') {
   const fake = await startFake({ files, model: `<mujoco>
+    ${settings}
     <asset>${assets}</asset>
     <worldbody>
       ${geoms}
@@ -110,6 +111,18 @@ test('filters repeated file texture bytes before converting the sampled color', 
   assert.equal(map.minFilter, LinearMipmapLinearFilter);
   assert.equal(map.generateMipmaps, true);
   map.dispose();
+});
+
+test('sizes unlimited plane axes from the compiled visual far distance', { timeout: 8000 }, async t => {
+  const [infinite, strip, finite] = await compiledGeoms(t, '', `
+    <geom type="plane" size="0 0 .1"/>
+    <geom type="plane" size="0 6 .1"/>
+    <geom type="plane" size="4 6 .1"/>
+  `, undefined, '<statistic extent="8"/><visual><map zfar="25"/></visual>');
+  const halfExtent = 210 + 420 / 198;
+  assert.deepEqual(infinite.planeHalfExtents, [halfExtent, halfExtent]);
+  assert.deepEqual(strip.planeHalfExtents, [halfExtent, 6]);
+  assert.deepEqual(finite.planeHalfExtents, [4, 6]);
 });
 
 test('uses MuJoCo headlight terms for textured floors without authored lights', { timeout: 8000 }, async t => {

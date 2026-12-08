@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { connect } from '@mj-viewer/mj-core';
-import { infinitePlaneExtent, textureCoordinates, texturedMaterial, textureMap } from './texture.js';
+import { textureCoordinates, texturedMaterial, textureMap } from './texture.js';
 import './style.css';
 
 const labels = {
@@ -45,9 +45,9 @@ function cylinder(radius, halfLength, openEnded = false) {
     .rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
 }
 
-function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture }) {
+function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, planeHalfExtents }) {
   switch (type) {
-    case 'plane': return new THREE.PlaneGeometry(2 * (x || infinitePlaneExtent), 2 * (y || infinitePlaneExtent));
+    case 'plane': return new THREE.PlaneGeometry(2 * planeHalfExtents[0], 2 * planeHalfExtents[1]);
     case 'sphere': return texture ? sphere(x) : new THREE.SphereGeometry(x, 32, 20);
     case 'ellipsoid': {
       const unit = texture ? sphere(1) : new THREE.SphereGeometry(1, 32, 20);

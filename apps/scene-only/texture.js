@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 
-export const infinitePlaneExtent = 50;
-
 export function textureMap({ data, width, height, channels, srgb }) {
   if (channels !== 3 && channels !== 4) return null;
   let pixels = data;
@@ -58,7 +56,6 @@ export function textureCoordinates(shape, { type, size: [x, y, z], texture, uvs 
   }
   shape.setAttribute('uv', uv);
 }
-
 
 function decodeTexture(shader) {
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
