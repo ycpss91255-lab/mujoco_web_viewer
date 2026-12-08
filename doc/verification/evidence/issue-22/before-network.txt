@@ -1,0 +1,16 @@
+200 /index.html
+response 200 /
+200 /assets/index-BZUWdKwK.css
+200 /assets/index-Baw_KTfC.js
+response 200 /assets/index-BZUWdKwK.css
+response 200 /assets/index-Baw_KTfC.js
+websocket /ws
+404 /favicon.ico
+console error Failed to load resource: the server responded with a status of 404 (Not Found)
+response 200 /model/manifest.json
+response 200 /model/pendulum.xml
+200 /assets/mujoco-Cm_bPqDr.js
+response 200 /assets/mujoco-Cm_bPqDr.js
+200 /assets/mujoco-Bp43jdDU.wasm
+response 200 /assets/mujoco-Bp43jdDU.wasm
+WebGL renderer ANGLE (Intel, Mesa Intel(R) HD Graphics 630 (KBL GT2), OpenGL ES 3.2)

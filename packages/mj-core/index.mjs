@@ -51,9 +51,64 @@ function dispose(state) {
   state?.model.delete();
 }
 
-function geomDescriptions({ mj, model }) {
+function textureUniforms(mj, model, data) {
+  try {
+    return model.mat_texuniform;
+  } catch (error) {
+    if (!error.message.includes('memory_viewIbEE')) throw error;
+  }
+
+  const uniforms = new Uint8Array(model.nmat);
+  const scene = new mj.MjvScene(model, model.ngeom);
+  const options = new mj.MjvOption();
+  const perturb = new mj.MjvPerturb();
+  try {
+    options.geomgroup.fill(1);
+    options.flags[mj.mjtVisFlag.mjVIS_TEXTURE.value] = 1;
+    const { mjCAT_STATIC, mjCAT_DYNAMIC } = mj.mjtCatBit;
+    mj.mjv_addGeoms(model, data, options, perturb, mjCAT_STATIC.value | mjCAT_DYNAMIC.value, scene);
+    const geoms = scene.geoms;
+    try {
+      for (let i = 0; i < geoms.size(); i++) {
+        const geom = geoms.get(i);
+        try {
+          if (geom.objtype === mj.mjtObj.mjOBJ_GEOM.value && geom.matid >= 0) {
+            uniforms[geom.matid] = geom.texuniform;
+          }
+        } finally {
+          geom.delete();
+        }
+      }
+    } finally {
+      geoms.delete();
+    }
+  } finally {
+    perturb.delete();
+    options.delete();
+    scene.delete();
+  }
+  return uniforms;
+}
+
+export function geomDescriptions({ mj, model, data }) {
   const names = new Map(['PLANE', 'SPHERE', 'CAPSULE', 'CYLINDER', 'BOX', 'ELLIPSOID', 'MESH']
     .map(name => [mj.mjtGeom['mjGEOM_' + name].value, name.toLowerCase()]));
+  const { mjNTEXROLE, mjTEXROLE_RGB, mjTEXROLE_RGBA } = mj.mjtTextureRole;
+  const uniforms = model.ntex > 0 && model.nmat > 0 && model.ngeom > 0 ? textureUniforms(mj, model, data) : [];
+  const textureIds = model.mat_texid;
+  const repeats = model.mat_texrepeat;
+  let headlight;
+  if (model.nlight === 0) {
+    const light = model.vis.headlight;
+    headlight = {
+      ambient: light.active ? Array.from(light.ambient) : [.3, .3, .3],
+      diffuse: light.active ? Array.from(light.diffuse) : [0, 0, 0],
+    };
+  }
+  const planeGridLimit = 200;
+  const far = model.vis.map.zfar * model.stat.extent;
+  const textureImages = new Map();
+  const textureColorSpaces = model.tex_colorspace;
   return Array.from({ length: model.ngeom }, (_, i) => {
     const type = names.get(model.geom_type[i]);
     const geom = {
@@ -61,12 +116,56 @@ function geomDescriptions({ mj, model }) {
       size: model.geom_size.slice(3 * i, 3 * i + 3),
       rgba: model.geom_rgba.slice(4 * i, 4 * i + 4),
     };
+    const material = model.geom_matid[i];
+    if (type === 'plane') {
+      geom.planeHalfExtents = Array.from(geom.size.subarray(0, 2), (size, axis) => {
+        if (size > 0) return size;
+        const repeat = material < 0 ? 0 : repeats[2 * material + axis];
+        const padding = repeat > 0 ? 2 / repeat : 2.1 * far / (planeGridLimit - 2);
+        return 1.05 * far + padding;
+      });
+    }
+    if (material >= 0) {
+      const offset = material * mjNTEXROLE.value;
+      const rgb = textureIds[offset + mjTEXROLE_RGB.value];
+      const texture = rgb >= 0 ? rgb : textureIds[offset + mjTEXROLE_RGBA.value];
+      if (geom.rgba.every((value, index) => value === (index === 3 ? 1 : .5))) {
+        geom.rgba = model.mat_rgba.slice(4 * material, 4 * material + 4);
+      }
+      if (texture >= 0 && model.tex_type[texture] === mj.mjtTexture.mjTEXTURE_2D.value) {
+        if (!textureImages.has(texture)) {
+          const width = model.tex_width[texture];
+          const height = model.tex_height[texture];
+          const channels = model.tex_nchannel[texture];
+          const address = Number(model.tex_adr[texture]);
+          const data = model.tex_data.slice(address, address + width * height * channels);
+          const srgb = textureColorSpaces[texture] === mj.mjtColorSpace.mjCOLORSPACE_SRGB.value;
+          textureImages.set(texture, { width, height, channels, data, srgb });
+        }
+        if (type === 'plane' && headlight) geom.headlight = headlight;
+        geom.texture = {
+          ...textureImages.get(texture),
+          repeat: repeats.slice(2 * material, 2 * material + 2),
+          uniform: Boolean(uniforms[material]),
+        };
+      }
+    }
     if (type === 'mesh') {
       const id = model.geom_dataid[i];
       const vertex = model.mesh_vertadr[id];
       const face = model.mesh_faceadr[id];
       geom.vertices = model.mesh_vert.slice(3 * vertex, 3 * (vertex + model.mesh_vertnum[id]));
       geom.faces = model.mesh_face.slice(3 * face, 3 * (face + model.mesh_facenum[id]));
+      const texcoord = model.mesh_texcoordadr[id];
+      if (geom.texture && texcoord >= 0) {
+        const corners = model.mesh_facetexcoord.subarray(3 * face, 3 * face + geom.faces.length);
+        geom.uvs = new Float32Array(2 * corners.length);
+        const coords = model.mesh_texcoord;
+        corners.forEach((index, corner) => {
+          geom.uvs[2 * corner] = coords[2 * (texcoord + index)];
+          geom.uvs[2 * corner + 1] = coords[2 * (texcoord + index) + 1];
+        });
+      }
     }
     return geom;
   });

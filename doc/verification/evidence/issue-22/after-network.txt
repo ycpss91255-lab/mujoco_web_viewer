@@ -1,0 +1,11 @@
+200 /
+200 /assets/index-BZUWdKwK.css
+200 /assets/index-BTPJ3KEI.js
+websocket /ws
+200 /model/manifest.json
+200 /model/pendulum.xml
+200 /assets/mujoco-Cm_bPqDr.js
+200 /assets/mujoco-Bp43jdDU.wasm
+WebGL renderer ANGLE (Intel, Mesa Intel(R) HD Graphics 630 (KBL GT2), OpenGL ES 3.2)
+HTTP 4xx/5xx responses: 0
+Browser errors: 0
