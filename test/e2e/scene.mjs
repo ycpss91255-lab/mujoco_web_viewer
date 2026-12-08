@@ -7,17 +7,17 @@ import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
+import { captureDemo, prepareCanvasCapture } from './capture-demo.mjs';
 import { startFake } from '../fake-server.mjs';
 import { startRuntime } from './runtime.mjs';
 
 const recording = process.env.RECORD_DEMO === '1';
+const requireHardware = recording && Boolean(process.env.VIEWER_E2E_RENDER_DEVICE);
 const external = process.env.MJ_REAL_ORIGIN;
-const demoPid = Number(process.env.MJ_DEMO_PID);
 const picture = process.env.MJ_REAL_PICTURE;
 if (picture) assert.ok(external, 'Picture evidence requires a real MuJoCo stream');
 if (recording) {
   assert.ok(external, 'Recording requires MJ_REAL_ORIGIN');
-  assert.ok(Number.isSafeInteger(demoPid) && demoPid > 1, 'Recording requires MJ_DEMO_PID');
 }
 const key = external ? (process.env.MJ_WS_AUTH_KEY ?? '') : 'chromium-contract';
 const fake = external ? null : await startFake({ key });
@@ -62,9 +62,17 @@ try {
     if (!response?.ok) await delay(250);
   }
   assert.ok(response?.ok, 'Viewer runtime did not serve the built app');
-  browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  context = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  const graphics = requireHardware
+    ? ['--use-gl=angle', '--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist']
+    : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  browser = await chromium.launch({
+    headless: !recording,
+    args: [...graphics, ...(recording ? ['--kiosk'] : [])],
+  });
+  const viewport = recording ? { width: 640, height: 360 } : { width: 960, height: 540 };
+  context = await browser.newContext({ viewport });
   const page = await context.newPage();
+  if (recording) await page.addInitScript(prepareCanvasCapture);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const screenshot = async page => PNG.sync.read(await page.locator('canvas').screenshot());
@@ -163,29 +171,7 @@ try {
     if (picture) await writeFile(picture, PNG.sync.write(first));
   }
   assert.deepEqual(errors, []);
-  if (recording) {
-    await context.close();
-    context = await browser.newContext({
-      viewport: { width: 960, height: 540 },
-      recordVideo: { dir: target, size: { width: 960, height: 540 } },
-    });
-    const demo = await context.newPage();
-    await demo.goto(url);
-    await demo.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
-    await delay(2300);
-    process.kill(demoPid, 'SIGSTOP');
-    try {
-      await demo.locator('[data-status="stalled"]').waitFor({ timeout: 6500 });
-      await delay(1100);
-    } finally {
-      process.kill(demoPid, 'SIGCONT');
-    }
-    await demo.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
-    await delay(2400);
-    const video = demo.video();
-    await context.close();
-    await video.saveAs(join(process.env.VIEWER_CAPTURE_DIR ?? '.demo-artifacts', 'demo.webm'));
-  }
+  if (recording) await captureDemo(process.env.VIEWER_CAPTURE_DIR, page, requireHardware);
   console.log('Chromium rendered nonblank, moving geoms from the configured stream');
 } finally {
   try {
