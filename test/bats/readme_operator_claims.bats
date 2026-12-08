@@ -11,7 +11,7 @@
   for i in "${!files[@]}"; do
     diff <(tr '|' '\n' <<< "${sections[i]}") <(sed -n 's/^## //p' "${files[i]}")
     for name in MJ_WS_HOST MJ_WS_PORT MJ_WS_AUTH_KEY SERVE_PORT EXAMPLE_PORT VIEWER_APP_DIR VIEWER_HOST_CONFIG VIEWER_EXAMPLE HOME NO_UPDATE_CHECK PLAYWRIGHT_BROWSERS_PATH; do
-      grep -Fq "| `$name` |" "${files[i]}"
+      grep -Fq "| \`$name\` |" "${files[i]}"
     done
   done
 }
