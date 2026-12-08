@@ -65,13 +65,35 @@ CMD ["sh", "-c", "exec node /app/node_modules/serve/build/main.js --config /app/
 FROM scene-build AS devel
 CMD ["npm", "run", "dev"]
 
+FROM ${BASE_IMAGE} AS kcov-builder
+ARG KCOV_VERSION=v43
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        cmake make g++ binutils-dev libiberty-dev libcurl4-openssl-dev \
+        libssl-dev libdw-dev libelf-dev zlib1g-dev python3 git ca-certificates && \
+    git clone --depth 1 -b "${KCOV_VERSION}" \
+        https://github.com/SimonKagstrom/kcov /tmp/kcov && \
+    cmake -S /tmp/kcov -B /tmp/kcov/build -DCMAKE_INSTALL_PREFIX=/usr/local && \
+    make -C /tmp/kcov/build -j4 && \
+    make -C /tmp/kcov/build install && \
+    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/kcov
+
 FROM devel AS devel-test
+ARG USER_NAME=user
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends         libcurl4 libdw1 libelf1 python3 git     && rm -rf /var/lib/apt/lists/*
 COPY --from=test-tools-stage /opt/bats /opt/bats
+COPY --from=kcov-builder /usr/local/bin/kcov /usr/local/bin/kcov
 COPY script/entrypoint.sh script/read-host-config.mjs script/
+COPY script/ci script/ci
 COPY test test
 COPY .github/workflows/main.yaml .github/workflows/main.yaml
-COPY script/ci/rollup.sh script/ci/
+COPY README.md Dockerfile setup.toml ./
+COPY doc/README.*.md doc/
+COPY examples/embedded-site-demo/README*.md examples/embedded-site-demo/
+USER ${USER_NAME}
 RUN npm test
+RUN bash script/ci/shell-coverage.sh
 
 FROM runtime AS runtime-test
 COPY script/ci/serve-smoke.sh script/ci/runtime-tools.sh /tmp/
