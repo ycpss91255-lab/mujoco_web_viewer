@@ -90,6 +90,43 @@ function textureUniforms(mj, model, data) {
   return uniforms;
 }
 
+function authoredLights(mj, model, data) {
+  const lights = [];
+  if (!model.nlight) return lights;
+  const scene = new mj.MjvScene(model, 1);
+  const camera = new mj.MjvCamera();
+  let entries;
+  try {
+    mj.mjv_defaultCamera(camera);
+    mj.mjv_updateCamera(model, data, camera, scene);
+    mj.mjv_makeLights(model, data, scene);
+    entries = scene.lights;
+    for (let i = 0; i < scene.nlight; i++) {
+      const light = entries.get(i);
+      try {
+        const directional = light.type === mj.mjtLightType.mjLIGHT_DIRECTIONAL.value;
+        if (light.headlight || (!directional && light.type !== mj.mjtLightType.mjLIGHT_SPOT.value)) continue;
+        lights.push({
+          id: light.id, directional, castshadow: Boolean(light.castshadow),
+          ambient: Array.from(light.ambient), diffuse: Array.from(light.diffuse),
+          specular: Array.from(light.specular), attenuation: Array.from(light.attenuation),
+          cutoff: light.cutoff, exponent: light.exponent,
+          clip: model.vis.map.shadowclip * model.stat.extent, scale: model.vis.map.shadowscale,
+          near: model.vis.map.znear * model.stat.extent, far: model.vis.map.zfar * model.stat.extent,
+          resolution: model.vis.quality.shadowsize,
+        });
+      } finally {
+        light.delete();
+      }
+    }
+  } finally {
+    entries?.delete();
+    camera.delete();
+    scene.delete();
+  }
+  return lights;
+}
+
 export function geomDescriptions({ mj, model, data }) {
   const names = new Map(['PLANE', 'SPHERE', 'CAPSULE', 'CYLINDER', 'BOX', 'ELLIPSOID', 'MESH']
     .map(name => [mj.mjtGeom['mjGEOM_' + name].value, name.toLowerCase()]));
@@ -97,19 +134,31 @@ export function geomDescriptions({ mj, model, data }) {
   const uniforms = model.ntex > 0 && model.nmat > 0 && model.ngeom > 0 ? textureUniforms(mj, model, data) : [];
   const textureIds = model.mat_texid;
   const repeats = model.mat_texrepeat;
-  let headlight;
-  if (model.nlight === 0) {
-    const light = model.vis.headlight;
-    headlight = {
-      ambient: light.active ? Array.from(light.ambient) : [.3, .3, .3],
-      diffuse: light.active ? Array.from(light.diffuse) : [0, 0, 0],
-      specular: light.active ? Array.from(light.specular) : [0, 0, 0],
-    };
-  }
+  const lights = authoredLights(mj, model, data);
+  const light = model.vis.headlight;
+  const headlight = {
+    ambient: light.active ? Array.from(light.ambient) : Array(3).fill(lights.length ? 0 : .3),
+    diffuse: light.active ? Array.from(light.diffuse) : [0, 0, 0],
+    specular: light.active ? Array.from(light.specular) : [0, 0, 0],
+  };
   const planeGridLimit = 200;
   const far = model.vis.map.zfar * model.stat.extent;
+  const sky = model.tex_type.indexOf(mj.mjtTexture.mjTEXTURE_SKYBOX.value);
   const textureImages = new Map();
   const textureColorSpaces = model.tex_colorspace;
+  function image(texture) {
+    if (!textureImages.has(texture)) {
+      const width = model.tex_width[texture];
+      const height = model.tex_height[texture];
+      const channels = model.tex_nchannel[texture];
+      const address = Number(model.tex_adr[texture]);
+      const data = model.tex_data.slice(address, address + width * height * channels);
+      const srgb = textureColorSpaces[texture] === mj.mjtColorSpace.mjCOLORSPACE_SRGB.value;
+      textureImages.set(texture, { width, height, channels, data, srgb });
+    }
+    return textureImages.get(texture);
+  }
+  const skybox = sky < 0 ? null : image(sky);
   return Array.from({ length: model.ngeom }, (_, i) => {
     const type = names.get(model.geom_type[i]);
     const geom = {
@@ -118,22 +167,30 @@ export function geomDescriptions({ mj, model, data }) {
       rgba: model.geom_rgba.slice(4 * i, 4 * i + 4),
     };
     const material = model.geom_matid[i];
+    if (type === 'box') geom.numquads = model.vis.quality.numquads;
+    if (type === 'capsule') {
+      geom.numslices = model.vis.quality.numslices;
+      geom.numstacks = model.vis.quality.numstacks;
+    }
+    const specular = material < 0 ? .5 : model.mat_specular[material];
+    const shininess = material < 0 ? .5 : model.mat_shininess[material];
+    const emission = material < 0 ? 0 : model.mat_emission[material];
+    geom.headlight = {
+      ...headlight,
+      ambient: headlight.ambient.map(value => value + emission),
+      specular: headlight.specular.map(value => value * specular),
+      shininess: 128 * shininess,
+    };
+    geom.skybox = skybox;
+    geom.lights = lights;
+    geom.specular = specular;
     if (type === 'plane') {
-      if (headlight) {
-        const emission = material < 0 ? 0 : model.mat_emission[material];
-        const specular = material < 0 ? .5 : model.mat_specular[material];
-        const shininess = material < 0 ? .5 : model.mat_shininess[material];
-        geom.headlight = {
-          ...headlight,
-          ambient: headlight.ambient.map(value => value + emission),
-          specular: headlight.specular.map(value => value * specular),
-          shininess: 128 * shininess,
-        };
-      }
+      geom.planeSteps = [0, 0];
       geom.planeHalfExtents = Array.from(geom.size.subarray(0, 2), (size, axis) => {
         if (size > 0) return size;
         const repeat = material < 0 ? 0 : repeats[2 * material + axis];
         const padding = repeat > 0 ? 2 / repeat : 2.1 * far / (planeGridLimit - 2);
+        geom.planeSteps[axis] = 2 * padding;
         return 1.05 * far + padding;
       });
     }
@@ -145,17 +202,8 @@ export function geomDescriptions({ mj, model, data }) {
         geom.rgba = model.mat_rgba.slice(4 * material, 4 * material + 4);
       }
       if (texture >= 0 && model.tex_type[texture] === mj.mjtTexture.mjTEXTURE_2D.value) {
-        if (!textureImages.has(texture)) {
-          const width = model.tex_width[texture];
-          const height = model.tex_height[texture];
-          const channels = model.tex_nchannel[texture];
-          const address = Number(model.tex_adr[texture]);
-          const data = model.tex_data.slice(address, address + width * height * channels);
-          const srgb = textureColorSpaces[texture] === mj.mjtColorSpace.mjCOLORSPACE_SRGB.value;
-          textureImages.set(texture, { width, height, channels, data, srgb });
-        }
         geom.texture = {
-          ...textureImages.get(texture),
+          ...image(texture),
           repeat: repeats.slice(2 * material, 2 * material + 2),
           uniform: Boolean(uniforms[material]),
         };
@@ -252,7 +300,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
         }
         if (loaded) {
           const geoms = geomDescriptions(loaded);
-          onModel(geoms);
+          onModel(geoms, loaded.model.vis.global.fovy);
           dispose(state);
           state = loaded;
           loaded = undefined;
@@ -299,7 +347,12 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
       data.mocap_pos.set(frame.mocapPos);
       data.mocap_quat.set(frame.mocapQuat);
       mj.mj_kinematics(model, data);
-      onPose({ positions: data.geom_xpos, rotations: data.geom_xmat, seq: frame.seq, time: frame.time });
+      if (model.nlight) {
+        mj.mj_comPos(model, data);
+        mj.mj_camlight(model, data);
+      }
+      onPose({ lightPositions: data.light_xpos, lightDirections: data.light_xdir,
+        positions: data.geom_xpos, rotations: data.geom_xmat, seq: frame.seq, time: frame.time });
       if (!readyReported) {
         readyReported = true;
         backoff = 0;

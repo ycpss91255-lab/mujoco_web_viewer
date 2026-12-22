@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PNG } from 'pngjs';
-import { BoxGeometry, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, PlaneGeometry, RepeatWrapping } from 'three';
+import { BoxGeometry, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping } from 'three';
 import * as textures from '../apps/scene-only/texture.js';
 import { connect } from '../packages/mj-core/index.mjs';
 import { startFake } from './fake-server.mjs';
@@ -176,6 +176,73 @@ test('lights plain planes with material or geom defaults without a texture', { t
   assert.equal(plain.headlight.shininess, 64);
 });
 
+test('lights boxes and capsules with geom and material defaults', async t => {
+  const [box, capsule] = await compiledGeoms(t, '<material name="m" rgba=".25 .5 .75 1" specular=".25" shininess=".125"/>', `
+    <geom type="box" size=".2 .2 .2" material="m"/>
+    <geom type="capsule" size=".1 .2" rgba=".75 .25 .5 1"/>
+  `, undefined, '<visual><headlight specular=".25 .5 .75"/></visual>');
+  assert.deepEqual(Array.from(box.rgba), [.25, .5, .75, 1]);
+  assert.deepEqual(box.headlight.specular, [.0625, .125, .1875]);
+  assert.equal(box.headlight.shininess, 16);
+  assert.deepEqual(capsule.headlight.specular, [.125, .25, .375]);
+  assert.equal(capsule.headlight.shininess, 64);
+});
+
+test('adds active directional and spot lights alongside the headlight', async t => {
+  const [floor] = await compiledGeoms(t, '', `
+    <light type="directional" diffuse=".5 .25 0" castshadow="false"/>
+    <light type="spot" attenuation="1 2 3" cutoff="30" exponent="4" ambient=".25 0 0" specular="0 .5 1"/>
+    <light active="false"/>
+    <light type="point"/>
+    <geom type="plane" size="3 3 .1"/>
+  `);
+  assert.equal(floor.lights.length, 2);
+  const [sun, spot] = floor.lights;
+  assert.equal(sun.directional, true);
+  assert.equal(sun.castshadow, false);
+  assert.deepEqual(sun.diffuse, [.5, .25, 0]);
+  assert.equal(spot.directional, false);
+  assert.equal(spot.castshadow, true);
+  assert.deepEqual(spot.attenuation, [1, 2, 3]);
+  assert.equal(spot.cutoff, 30);
+  assert.equal(spot.exponent, 4);
+  assert.deepEqual(spot.ambient, [.25, 0, 0]);
+  assert.deepEqual(spot.specular, [0, .5, 1]);
+  assert.ok(floor.headlight.diffuse[0] > 0);
+});
+
+test('reserves fallback ambient for scenes without supported lights', async t => {
+  const settings = '<visual><headlight active="0"/></visual>';
+  const plane = '<geom type="plane" size="2 2 .1"/>';
+  const [lit] = await compiledGeoms(t, '', '<light/>' + plane, undefined, settings);
+  const [dark] = await compiledGeoms(t, '', plane, undefined, settings);
+  assert.deepEqual(lit.headlight.ambient, [0, 0, 0]);
+  assert.deepEqual(dark.headlight.ambient, [.3, .3, .3]);
+});
+
+test('uses the first compiled skybox and leaves empty backgrounds black', async t => {
+  const [geom] = await compiledGeoms(t, `
+    <texture type="skybox" builtin="flat" width="4" height="24" rgb1="1 0 0" rgb2="1 0 0"/>
+  `, '');
+  assert.equal(geom.skybox.width, 4);
+  assert.equal(geom.skybox.data.length, 6 * 4 * 4 * 3);
+  assert.deepEqual(Array.from(geom.skybox.data.slice(0, 3)), [255, 0, 0]);
+  assert.equal(textures.skyboxMap(null).getHex(), 0);
+});
+
+test('snaps infinite plane lighting grids to whole texture periods', async t => {
+  const [floor] = await compiledGeoms(t, '<material name="m" texrepeat="5 5"/>',
+    '<geom type="plane" size="0 3 .1" material="m"/>');
+  assert.deepEqual(floor.planeSteps, [.8, 0]);
+  const mesh = new Mesh();
+  mesh.position.set(1, 2, 0);
+  mesh.rotateZ(Math.PI / 2);
+  mesh.updateMatrix();
+  textures.centerPlane(mesh, floor.planeSteps, mesh.position.clone().set(4, -.3, 3));
+  assert.ok(Math.abs(mesh.matrixWorld.elements[13] + .4) < 1e-6);
+  assert.ok(Math.abs(mesh.matrixWorld.elements[12] - 1) < 1e-6);
+});
+
 test('adds plane material emission to the tinted ambient term', { timeout: 8000 }, async t => {
   const [glowing, plain] = await compiledGeoms(t, '<material name="ground" emission=".5"/>', `
     <geom type="plane" size="6 6 .1" material="ground"/>
@@ -183,4 +250,47 @@ test('adds plane material emission to the tinted ambient term', { timeout: 8000 
   `, undefined, '<visual><headlight ambient=".125 .25 .5"/></visual>');
   assert.deepEqual(glowing.headlight.ambient, [.625, .75, 1]);
   assert.deepEqual(plain.headlight.ambient, [.125, .25, .5]);
+});
+
+test('blends transparent geoms twice with unshadowed lights while casting from both sides', async t => {
+  const [box] = await compiledGeoms(t, '', `
+    <light pos="0 0 4" cutoff="50"/>
+    <geom type="box" size=".6 .6 .3" rgba=".2 .8 .3 .5"/>
+  `);
+  const mesh = textures.litMesh(new BoxGeometry(), box, null, box.lights);
+  assert.equal(mesh.castShadow, true);
+  assert.equal(mesh.material.shadowSide, DoubleSide);
+  assert.equal(mesh.material.depthWrite, false);
+  assert.equal(mesh.material.uniforms.opacity.value, .5);
+  assert.equal(mesh.material.uniforms.depth0, undefined);
+  assert.equal(mesh.material.uniforms.light0.value.cutoff, 50);
+  assert.equal(mesh.children[0].material, mesh.material);
+  assert.ok(mesh.renderOrder < mesh.children[0].renderOrder);
+});
+
+test('uses compiled box subdivisions for vertex lighting', async t => {
+  const [box] = await compiledGeoms(t, '', '<geom type="box" size=".6 .6 .3"/>',
+    undefined, '<visual><quality numquads="6"/></visual>');
+  assert.equal(box.numquads, 6);
+});
+
+test('splits plane cells along the native upper-left to lower-right diagonal', () => {
+  const shape = planeGeometry([2, 2, 1], [2, 2], { specular: [1, 1, 1] });
+  assert.deepEqual(Array.from(shape.index.array.slice(0, 6)), [0, 3, 4, 0, 4, 1]);
+});
+
+test('adds solid material emission only to the tinted ambient term', async t => {
+  const [box, sphere] = await compiledGeoms(t, '<material name="red" rgba=".75 .25 .25 1" emission=".5"/>', `
+    <geom type="box" size=".5 .5 .5" material="red"/>
+    <geom type="sphere" size=".5"/>
+  `, undefined, '<visual><headlight ambient=".125 .25 .5"/></visual>');
+  assert.deepEqual(box.headlight.ambient, [.625, .75, 1]);
+  assert.deepEqual(sphere.headlight.ambient, [.125, .25, .5]);
+});
+
+test('uses compiled capsule subdivisions for vertex lighting', async t => {
+  const [rod] = await compiledGeoms(t, '', '<geom type="capsule" size=".05 .5"/>',
+    undefined, '<visual><quality numslices="36" numstacks="12"/></visual>');
+  assert.equal(rod.numslices, 36);
+  assert.equal(rod.numstacks, 12);
 });

@@ -80,7 +80,7 @@ try {
     let total = 0;
     let count = 0;
     for (let i = 0; i < data.length; i += 4) {
-      if (data[i] > 145 && data[i] > data[i + 1] * 1.45 && data[i + 1] > data[i + 2] * 1.35) {
+      if (data[i] > 75 && data[i] > data[i + 1] * 1.45 && data[i + 1] > data[i + 2] * 1.35) {
         total += (i / 4) % width;
         count++;
       }

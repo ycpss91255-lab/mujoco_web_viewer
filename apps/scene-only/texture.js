@@ -1,3 +1,4 @@
+import { lightShader } from './lights.js';
 import * as THREE from 'three';
 
 export function textureMap({ data, width, height, channels, srgb }) {
@@ -57,18 +58,8 @@ export function textureCoordinates(shape, { type, size: [x, y, z], texture, uvs 
   shape.setAttribute('uv', uv);
 }
 
-function decodeTexture(shader) {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
-    THREE.ShaderChunk.map_fragment.replace('diffuseColor *= sampledDiffuseColor;', `
-      #ifdef MUJOCO_DECODE_TEXTURE
-        sampledDiffuseColor = sRGBTransferEOTF(sampledDiffuseColor);
-      #endif
-      diffuseColor *= sampledDiffuseColor;
-    `));
-}
-
-export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headlight) {
-  if (!headlight?.specular.some(value => value > 0)) {
+export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headlight, lights = []) {
+  if (!lights.length && !headlight?.specular.some(value => value > 0)) {
     return new THREE.PlaneGeometry(2 * halfWidth, 2 * halfHeight);
   }
   function grid(size, extent) {
@@ -81,6 +72,11 @@ export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headligh
   const xs = grid(x, halfWidth);
   const ys = grid(y, halfHeight).reverse();
   const shape = new THREE.PlaneGeometry(2 * halfWidth, 2 * halfHeight, xs.length - 1, ys.length - 1);
+  const indices = shape.index.array;
+  for (let i = 0; i < indices.length; i += 6) {
+    indices[i + 2] = indices[i + 4];
+    indices[i + 3] = indices[i];
+  }
   const { position, uv } = shape.attributes;
   for (let i = 0; i < position.count; i++) {
     const px = xs[i % xs.length];
@@ -91,21 +87,41 @@ export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headligh
   return shape;
 }
 
-export function texturedMaterial(properties, headlight) {
-  if (!headlight) {
-    const material = new THREE.MeshStandardMaterial(properties);
-    if (properties.map?.colorSpace === THREE.NoColorSpace) {
-      material.defines = { ...material.defines, MUJOCO_DECODE_TEXTURE: 1 };
-      material.onBeforeCompile = decodeTexture;
-    }
-    return material;
+export function litMesh(shape, geom, map, lights) {
+  const [r, g, b, opacity] = geom.rgba;
+  const blended = opacity < .995;
+  const properties = {
+    color: new THREE.Color(r, g, b), map, opacity, transparent: blended || geom.texture?.channels === 4,
+    side: geom.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
+  };
+  const sources = blended ? lights.map(light => ({ ...light, castshadow: false })) : lights;
+  const material = texturedMaterial(properties, geom.headlight, sources, geom.specular);
+  const mesh = new THREE.Mesh(shape, material);
+  if (lights.some(light => light.castshadow)) {
+    mesh.castShadow = true;
+    material.shadowSide = THREE.DoubleSide;
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+      polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4,
+    });
   }
+  if (blended) {
+    material.depthWrite = false;
+    mesh.renderOrder = -1;
+    mesh.add(new THREE.Mesh(shape, material));
+  }
+  return mesh;
+}
+
+export function texturedMaterial(properties, headlight, lights, specularScale) {
+  const shader = lightShader(lights);
   const { color, map, opacity, side, transparent } = properties;
   const { ambient, diffuse, specular, shininess } = headlight;
   return new THREE.ShaderMaterial({
     side, transparent,
     defines: { HAS_TEXTURE: Boolean(map) },
     uniforms: {
+      ...shader.uniforms,
+      materialSpecular: { value: specularScale },
       tint: { value: color },
       map: { value: map },
       opacity: { value: opacity },
@@ -117,6 +133,7 @@ export function texturedMaterial(properties, headlight) {
     vertexShader: `
       uniform vec3 tint, ambient, diffuse, specular;
       uniform float shininess;
+      ${shader.vertexHeader}
       varying vec3 litColor;
       varying vec2 texCoord;
       void main() {
@@ -128,22 +145,60 @@ export function texturedMaterial(properties, headlight) {
           vec3 halfway = normalize(light - normalize(eye.xyz));
           litColor += specular * (shininess == 0.0 ? 1.0 : pow(max(dot(n, halfway), 0.0), shininess));
         }
+        ${shader.vertex}
         litColor = clamp(litColor, 0.0, 1.0);
         texCoord = uv;
         gl_Position = projectionMatrix * eye;
       }
     `,
     fragmentShader: `
+      ${shader.fragmentHeader}
       uniform sampler2D map;
       uniform float opacity;
       varying vec3 litColor;
       varying vec2 texCoord;
       void main() {
-        gl_FragColor = vec4(litColor, opacity);
+        vec3 color = litColor;
+        ${shader.fragment}
+        gl_FragColor = vec4(color, opacity);
         #ifdef HAS_TEXTURE
           gl_FragColor *= texture2D(map, texCoord);
         #endif
       }
     `,
   });
+}
+
+export function skyboxMap(image) {
+  if (!image) return new THREE.Color(0);
+  const { width, height, data, channels } = image;
+  const faces = [1, 0, 2, 3, 4, 5].map(face => {
+    const pixels = new Uint8Array(width * width * 4);
+    const start = height === width ? 0 : face * width * width;
+    for (let i = 0; i < width * width; i++) {
+      const offset = channels * (start + i + width - 1 - 2 * (i % width));
+      pixels[4 * i] = data[offset];
+      pixels[4 * i + 1] = data[offset + 1];
+      pixels[4 * i + 2] = data[offset + 2];
+      pixels[4 * i + 3] = 255;
+    }
+    return new THREE.DataTexture(pixels, width, width);
+  });
+  const cube = new THREE.CubeTexture(faces);
+  cube.needsUpdate = true;
+  return cube;
+}
+
+export function centerPlane(mesh, steps, cameraPosition) {
+  const world = mesh.matrixWorld.copy(mesh.matrix);
+  const offset = new THREE.Vector3().setFromMatrixPosition(world);
+  const delta = new THREE.Vector3().subVectors(cameraPosition, offset);
+  const axis = new THREE.Vector3();
+  steps.forEach((step, i) => {
+    if (!step) return;
+    axis.setFromMatrixColumn(world, i);
+    const count = delta.dot(axis) / step;
+    offset.addScaledVector(axis, step * Math.sign(count) * Math.round(Math.abs(count)));
+  });
+  world.setPosition(offset);
 }
