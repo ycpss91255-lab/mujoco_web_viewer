@@ -64,7 +64,7 @@ test('real-picture verification runs the pinned simulator on every CI ref', () =
   const e2e = jobs['chromium-e2e'];
   assert.equal(e2e.if, undefined);
   const simulator = e2e.steps.find(step => step.with?.repository === 'ycpss91255-lab/mujoco');
-  assert.equal(simulator.with.ref, '065da2adb3115e13b5d34b58a278fd5aefe1219e');
+  assert.equal(simulator.with.ref, '245e3ec8b49963ca9db0b34155647e7f08d60016');
   assert.ok(e2e.steps.some(step => /docker build .*--target stream .* simulator/.test(step.run)));
   assert.ok(e2e.steps.some(step => step.run?.includes('real-stream-container.sh mujoco-stream:viewer-ci')));
 });
