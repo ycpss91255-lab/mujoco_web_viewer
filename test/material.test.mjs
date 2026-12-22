@@ -267,3 +267,9 @@ test('blends transparent geoms twice with unshadowed lights while casting from b
   assert.equal(mesh.children[0].material, mesh.material);
   assert.ok(mesh.renderOrder < mesh.children[0].renderOrder);
 });
+
+test('uses compiled box subdivisions for vertex lighting', async t => {
+  const [box] = await compiledGeoms(t, '', '<geom type="box" size=".6 .6 .3"/>',
+    undefined, '<visual><quality numquads="6"/></visual>');
+  assert.equal(box.numquads, 6);
+});

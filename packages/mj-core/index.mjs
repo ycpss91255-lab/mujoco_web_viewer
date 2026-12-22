@@ -167,6 +167,7 @@ export function geomDescriptions({ mj, model, data }) {
       rgba: model.geom_rgba.slice(4 * i, 4 * i + 4),
     };
     const material = model.geom_matid[i];
+    if (type === 'box') geom.numquads = model.vis.quality.numquads;
     const specular = material < 0 ? .5 : model.mat_specular[material];
     const shininess = material < 0 ? .5 : model.mat_shininess[material];
     geom.headlight = {
