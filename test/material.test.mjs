@@ -294,3 +294,10 @@ test('uses compiled capsule subdivisions for vertex lighting', async t => {
   assert.equal(rod.numslices, 36);
   assert.equal(rod.numstacks, 12);
 });
+
+test('uses compiled cylinder subdivisions for vertex lighting', async t => {
+  const [rod] = await compiledGeoms(t, '', '<geom type="cylinder" size=".05 .5"/>',
+    undefined, '<visual><quality numslices="36" numstacks="12"/></visual>');
+  assert.equal(rod.numslices, 36);
+  assert.equal(rod.numstacks, 12);
+});
