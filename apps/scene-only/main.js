@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { connect } from '@mj-viewer/mj-core';
-import { planeGeometry, skyboxMap, textureCoordinates, texturedMaterial, textureMap } from './texture.js';
+import { centerPlane, planeGeometry, skyboxMap, textureCoordinates, texturedMaterial, textureMap } from './texture.js';
 import './style.css';
 
 const labels = {
@@ -162,6 +162,9 @@ function start() {
         mesh.castShadow = geom.type !== 'plane' && alpha === 1;
         mesh.userData.plane = geom.type === 'plane';
         mesh.matrixAutoUpdate = false;
+        if (geom.planeSteps?.some(Boolean)) {
+          mesh.onBeforeRender = () => centerPlane(mesh, geom.planeSteps, camera.position);
+        }
         scene.add(mesh);
         return mesh;
       });

@@ -180,10 +180,12 @@ export function geomDescriptions({ mj, model, data }) {
     if (type === 'plane') {
       const emission = material < 0 ? 0 : model.mat_emission[material];
       geom.headlight.ambient = headlight.ambient.map(value => value + emission);
+      geom.planeSteps = [0, 0];
       geom.planeHalfExtents = Array.from(geom.size.subarray(0, 2), (size, axis) => {
         if (size > 0) return size;
         const repeat = material < 0 ? 0 : repeats[2 * material + axis];
         const padding = repeat > 0 ? 2 / repeat : 2.1 * far / (planeGridLimit - 2);
+        geom.planeSteps[axis] = 2 * padding;
         return 1.05 * far + padding;
       });
     }

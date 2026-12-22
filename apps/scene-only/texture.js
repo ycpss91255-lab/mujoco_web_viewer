@@ -158,3 +158,17 @@ export function skyboxMap(image) {
   cube.needsUpdate = true;
   return cube;
 }
+
+export function centerPlane(mesh, steps, cameraPosition) {
+  const world = mesh.matrixWorld.copy(mesh.matrix);
+  const offset = new THREE.Vector3().setFromMatrixPosition(world);
+  const delta = new THREE.Vector3().subVectors(cameraPosition, offset);
+  const axis = new THREE.Vector3();
+  steps.forEach((step, i) => {
+    if (!step) return;
+    axis.setFromMatrixColumn(world, i);
+    const count = delta.dot(axis) / step;
+    offset.addScaledVector(axis, step * Math.sign(count) * Math.round(Math.abs(count)));
+  });
+  world.setPosition(offset);
+}

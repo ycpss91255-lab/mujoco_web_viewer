@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PNG } from 'pngjs';
-import { BoxGeometry, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, PlaneGeometry, RepeatWrapping } from 'three';
+import { BoxGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping } from 'three';
 import * as textures from '../apps/scene-only/texture.js';
 import { connect } from '../packages/mj-core/index.mjs';
 import { startFake } from './fake-server.mjs';
@@ -228,6 +228,19 @@ test('uses the first compiled skybox and leaves empty backgrounds black', async 
   assert.equal(geom.skybox.data.length, 6 * 4 * 4 * 3);
   assert.deepEqual(Array.from(geom.skybox.data.slice(0, 3)), [255, 0, 0]);
   assert.equal(textures.skyboxMap(null).getHex(), 0);
+});
+
+test('snaps infinite plane lighting grids to whole texture periods', async t => {
+  const [floor] = await compiledGeoms(t, '<material name="m" texrepeat="5 5"/>',
+    '<geom type="plane" size="0 3 .1" material="m"/>');
+  assert.deepEqual(floor.planeSteps, [.8, 0]);
+  const mesh = new Mesh();
+  mesh.position.set(1, 2, 0);
+  mesh.rotateZ(Math.PI / 2);
+  mesh.updateMatrix();
+  textures.centerPlane(mesh, floor.planeSteps, mesh.position.clone().set(4, -.3, 3));
+  assert.ok(Math.abs(mesh.matrixWorld.elements[13] + .4) < 1e-6);
+  assert.ok(Math.abs(mesh.matrixWorld.elements[12] - 1) < 1e-6);
 });
 
 test('adds plane material emission to the tinted ambient term', { timeout: 8000 }, async t => {
