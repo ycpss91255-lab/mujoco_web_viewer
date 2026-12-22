@@ -81,7 +81,7 @@ RUN apt-get update && \
 FROM devel AS devel-test
 ARG USER_NAME=user
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends         libcurl4 libdw1 libelf1 python3 git     && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends         libcurl4 libdw1 libelf1 python3 python3-yaml git     && rm -rf /var/lib/apt/lists/*
 COPY --from=test-tools-stage /opt/bats /opt/bats
 COPY --from=kcov-builder /usr/local/bin/kcov /usr/local/bin/kcov
 COPY script/entrypoint.sh script/read-host-config.mjs script/
