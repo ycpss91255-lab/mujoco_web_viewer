@@ -20,6 +20,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check for local identifiers
+        run: python3 script/ci/check_local_identifiers.py
       - name: Validate release version
         if: github.ref_type == 'tag'
         run: bash script/ci/release_version.sh

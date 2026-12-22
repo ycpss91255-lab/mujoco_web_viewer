@@ -40,7 +40,7 @@ Checkout overrides are in /tmp/tmp.yHgSeFhfwU/first/mujoco/setup.local.toml
 {"timestamp":"2026-12-08T02:23:55.958715Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.yHgSeFhfwU/first/mujoco/.base/dist/script/docker/lib/deploy.sh","code.lineno":1018,"thread.id":"275","display":"[setup] config components provisioned (dev bind-mount / deploy bake): shell","count":"1"}}
 {"timestamp":"2026-12-08T02:23:55.982485Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.yHgSeFhfwU/first/mujoco/.base/dist/script/docker/lib/deploy.sh","code.lineno":1033,"thread.id":"275","display":"[setup] these files sit directly under /tmp/tmp.yHgSeFhfwU/first/mujoco/config/ and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"1"}}
 {"timestamp":"2026-12-08T02:23:56.222607Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.yHgSeFhfwU/first/mujoco/.base/dist/script/docker/lib/setup_cmd.sh","code.lineno":2516,"thread.id":"275","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mujoco-mujoco-cf2a058d88c5  WS=/tmp/tmp.yHgSeFhfwU/first/mujoco
+[setup] USER=user (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mujoco-mujoco-cf2a058d88c5  WS=/tmp/tmp.yHgSeFhfwU/first/mujoco
   mkdir -p /tmp/tmp.yHgSeFhfwU/first/mujoco/sim_asset
 [run] ────────────────────────────────────────────────────────────
 [run] Files
@@ -49,15 +49,15 @@ Checkout overrides are in /tmp/tmp.yHgSeFhfwU/first/mujoco/setup.local.toml
 [run]   .env         : /tmp/tmp.yHgSeFhfwU/first/mujoco/.env
 [run]   compose.yaml : /tmp/tmp.yHgSeFhfwU/first/mujoco/compose.yaml
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/mujoco-mujoco-cf2a058d88c5
+[run]   image / tag  : local/mujoco-mujoco-cf2a058d88c5
 [run]   project      : mujoco-mujoco-cf2a058d88c5
 [run]   workspace    : /tmp/tmp.yHgSeFhfwU/first/mujoco
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = /tmp/tmp.yHgSeFhfwU/first/mujoco
 [run] setup.toml
@@ -113,7 +113,7 @@ Checkout overrides are in /tmp/tmp.yHgSeFhfwU/second/mujoco/setup.local.toml
 {"timestamp":"2026-12-08T02:24:39.485143Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.yHgSeFhfwU/second/mujoco/.base/dist/script/docker/lib/deploy.sh","code.lineno":1018,"thread.id":"3192","display":"[setup] config components provisioned (dev bind-mount / deploy bake): shell","count":"1"}}
 {"timestamp":"2026-12-08T02:24:39.503693Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.yHgSeFhfwU/second/mujoco/.base/dist/script/docker/lib/deploy.sh","code.lineno":1033,"thread.id":"3192","display":"[setup] these files sit directly under /tmp/tmp.yHgSeFhfwU/second/mujoco/config/ and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"1"}}
 {"timestamp":"2026-12-08T02:24:39.538046Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.yHgSeFhfwU/second/mujoco/.base/dist/script/docker/lib/setup_cmd.sh","code.lineno":2516,"thread.id":"3192","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mujoco-mujoco-00f2e1c86a0f  WS=/tmp/tmp.yHgSeFhfwU/second/mujoco
+[setup] USER=user (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mujoco-mujoco-00f2e1c86a0f  WS=/tmp/tmp.yHgSeFhfwU/second/mujoco
 [run] ────────────────────────────────────────────────────────────
 [run] Files
 [run]   setup.toml   : /tmp/tmp.yHgSeFhfwU/second/mujoco/setup.toml
@@ -121,15 +121,15 @@ Checkout overrides are in /tmp/tmp.yHgSeFhfwU/second/mujoco/setup.local.toml
 [run]   .env         : /tmp/tmp.yHgSeFhfwU/second/mujoco/.env
 [run]   compose.yaml : /tmp/tmp.yHgSeFhfwU/second/mujoco/compose.yaml
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/mujoco-mujoco-00f2e1c86a0f
+[run]   image / tag  : local/mujoco-mujoco-00f2e1c86a0f
 [run]   project      : mujoco-mujoco-00f2e1c86a0f
 [run]   workspace    : /tmp/tmp.yHgSeFhfwU/second/mujoco
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = /tmp/tmp.yHgSeFhfwU/second/mujoco
 [run] setup.toml
