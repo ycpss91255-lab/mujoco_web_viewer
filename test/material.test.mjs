@@ -175,3 +175,12 @@ test('lights plain planes with material or geom defaults without a texture', { t
   assert.deepEqual(plain.headlight.specular, [.125, .25, .375]);
   assert.equal(plain.headlight.shininess, 64);
 });
+
+test('adds plane material emission to the tinted ambient term', { timeout: 8000 }, async t => {
+  const [glowing, plain] = await compiledGeoms(t, '<material name="ground" emission=".5"/>', `
+    <geom type="plane" size="6 6 .1" material="ground"/>
+    <geom type="plane" size="6 6 .1"/>
+  `, undefined, '<visual><headlight ambient=".125 .25 .5"/></visual>');
+  assert.deepEqual(glowing.headlight.ambient, [.625, .75, 1]);
+  assert.deepEqual(plain.headlight.ambient, [.125, .25, .5]);
+});
