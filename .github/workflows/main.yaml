@@ -63,6 +63,10 @@ jobs:
         run: docker build --build-arg TEST_TOOLS_IMAGE=test-tools:v0.43.0-rc9 --target stream --tag mujoco-stream:viewer-ci simulator
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Install recording regression dependencies
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb xauth
+      - name: Check the demo recording gates
+        run: bash test/e2e/demo-rate.sh
       - name: Render the streamed model in Chromium using software WebGL
         run: bash script/ci/real-stream-container.sh mujoco-stream:viewer-ci 2>&1 | tee "$RUNNER_TEMP/viewer-e2e.log"
         shell: bash
