@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { connect } from '@mj-viewer/mj-core';
-import { centerPlane, planeGeometry, skyboxMap, textureCoordinates, litMesh, textureMap } from './texture.js';
+import { centerPlane, cylinderGeometry, planeGeometry, skyboxMap, textureCoordinates, litMesh, textureMap } from './texture.js';
 import './style.css';
 
 const labels = {
@@ -55,7 +55,7 @@ function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, numqua
       return unit.scale(x, y, z);
     }
     case 'box': return new THREE.BoxGeometry(2 * x, 2 * y, 2 * z, numquads, numquads, numquads);
-    case 'cylinder': return texture ? cylinder(x, y) : new THREE.CylinderGeometry(x, x, 2 * y, numslices, numstacks).rotateX(Math.PI / 2);
+    case 'cylinder': return texture ? cylinder(x, y) : cylinderGeometry(x, y, numslices, numstacks);
     case 'capsule': {
       if (!texture) return new THREE.CapsuleGeometry(x, 2 * y, Math.floor(numstacks / 2), numslices, numstacks).rotateX(Math.PI / 2);
       const parts = [

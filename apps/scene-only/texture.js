@@ -58,6 +58,11 @@ export function textureCoordinates(shape, { type, size: [x, y, z], texture, uvs 
   shape.setAttribute('uv', uv);
 }
 
+export function cylinderGeometry(radius, halfLength, numslices, numstacks) {
+  return new THREE.CylinderGeometry(radius, radius, 2 * halfLength, numslices, numstacks, false, Math.PI / 2)
+    .rotateX(Math.PI / 2);
+}
+
 export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headlight, lights = []) {
   if (!lights.length && !headlight?.specular.some(value => value > 0)) {
     return new THREE.PlaneGeometry(2 * halfWidth, 2 * halfHeight);

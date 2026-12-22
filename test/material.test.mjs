@@ -301,3 +301,14 @@ test('uses compiled cylinder subdivisions for vertex lighting', async t => {
   assert.equal(rod.numslices, 36);
   assert.equal(rod.numstacks, 12);
 });
+
+test('aligns the first cylinder slice with native +X at ten slices', async t => {
+  const [rod] = await compiledGeoms(t, '', '<geom type="cylinder" size=".15 .7"/>',
+    undefined, '<visual><quality numslices="10" numstacks="5"/></visual>');
+  const geometry = textures.cylinderGeometry(rod.size[0], rod.size[1], rod.numslices, rod.numstacks);
+  const positions = geometry.getAttribute('position');
+  assert.equal(geometry.parameters.radialSegments, 10);
+  assert.equal(geometry.parameters.heightSegments, 5);
+  assert.ok(Math.abs(positions.getX(0) - .15) < 1e-6);
+  assert.ok(Math.abs(positions.getY(0)) < 1e-6);
+});
