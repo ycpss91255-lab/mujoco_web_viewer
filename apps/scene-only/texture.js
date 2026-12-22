@@ -138,3 +138,23 @@ export function texturedMaterial(properties, headlight, lights, specularScale) {
     `,
   });
 }
+
+export function skyboxMap(image) {
+  if (!image) return new THREE.Color(0);
+  const { width, height, data, channels } = image;
+  const faces = [1, 0, 2, 3, 4, 5].map(face => {
+    const pixels = new Uint8Array(width * width * 4);
+    const start = height === width ? 0 : face * width * width;
+    for (let i = 0; i < width * width; i++) {
+      const offset = channels * (start + i + width - 1 - 2 * (i % width));
+      pixels[4 * i] = data[offset];
+      pixels[4 * i + 1] = data[offset + 1];
+      pixels[4 * i + 2] = data[offset + 2];
+      pixels[4 * i + 3] = 255;
+    }
+    return new THREE.DataTexture(pixels, width, width);
+  });
+  const cube = new THREE.CubeTexture(faces);
+  cube.needsUpdate = true;
+  return cube;
+}

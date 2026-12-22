@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { connect } from '@mj-viewer/mj-core';
-import { planeGeometry, textureCoordinates, texturedMaterial, textureMap } from './texture.js';
+import { planeGeometry, skyboxMap, textureCoordinates, texturedMaterial, textureMap } from './texture.js';
 import './style.css';
 
 const labels = {
@@ -86,8 +86,9 @@ function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, planeH
 
 function start() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#263245');
+  scene.backgroundRotation.x = Math.PI / 2;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const panel = document.querySelector('[data-scene]');
   panel.append(renderer.domElement);
@@ -125,6 +126,8 @@ function start() {
       frames.textContent = `Dropped frames ${count}`;
     },
     onModel(geoms) {
+      scene.background?.dispose?.();
+      scene.background = skyboxMap(geoms[0]?.skybox);
       for (const mesh of objects) {
         if (!mesh) continue;
         scene.remove(mesh);

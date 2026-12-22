@@ -143,8 +143,22 @@ export function geomDescriptions({ mj, model, data }) {
   };
   const planeGridLimit = 200;
   const far = model.vis.map.zfar * model.stat.extent;
+  const sky = model.tex_type.indexOf(mj.mjtTexture.mjTEXTURE_SKYBOX.value);
   const textureImages = new Map();
   const textureColorSpaces = model.tex_colorspace;
+  function image(texture) {
+    if (!textureImages.has(texture)) {
+      const width = model.tex_width[texture];
+      const height = model.tex_height[texture];
+      const channels = model.tex_nchannel[texture];
+      const address = Number(model.tex_adr[texture]);
+      const data = model.tex_data.slice(address, address + width * height * channels);
+      const srgb = textureColorSpaces[texture] === mj.mjtColorSpace.mjCOLORSPACE_SRGB.value;
+      textureImages.set(texture, { width, height, channels, data, srgb });
+    }
+    return textureImages.get(texture);
+  }
+  const skybox = sky < 0 ? null : image(sky);
   return Array.from({ length: model.ngeom }, (_, i) => {
     const type = names.get(model.geom_type[i]);
     const geom = {
@@ -160,6 +174,7 @@ export function geomDescriptions({ mj, model, data }) {
       specular: headlight.specular.map(value => value * specular),
       shininess: 128 * shininess,
     };
+    geom.skybox = skybox;
     geom.lights = lights;
     geom.specular = specular;
     if (type === 'plane') {
@@ -180,17 +195,8 @@ export function geomDescriptions({ mj, model, data }) {
         geom.rgba = model.mat_rgba.slice(4 * material, 4 * material + 4);
       }
       if (texture >= 0 && model.tex_type[texture] === mj.mjtTexture.mjTEXTURE_2D.value) {
-        if (!textureImages.has(texture)) {
-          const width = model.tex_width[texture];
-          const height = model.tex_height[texture];
-          const channels = model.tex_nchannel[texture];
-          const address = Number(model.tex_adr[texture]);
-          const data = model.tex_data.slice(address, address + width * height * channels);
-          const srgb = textureColorSpaces[texture] === mj.mjtColorSpace.mjCOLORSPACE_SRGB.value;
-          textureImages.set(texture, { width, height, channels, data, srgb });
-        }
         geom.texture = {
-          ...textureImages.get(texture),
+          ...image(texture),
           repeat: repeats.slice(2 * material, 2 * material + 2),
           uniform: Boolean(uniforms[material]),
         };

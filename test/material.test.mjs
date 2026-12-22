@@ -220,6 +220,16 @@ test('reserves fallback ambient for scenes without supported lights', async t =>
   assert.deepEqual(dark.headlight.ambient, [.3, .3, .3]);
 });
 
+test('uses the first compiled skybox and leaves empty backgrounds black', async t => {
+  const [geom] = await compiledGeoms(t, `
+    <texture type="skybox" builtin="flat" width="4" height="24" rgb1="1 0 0" rgb2="1 0 0"/>
+  `, '');
+  assert.equal(geom.skybox.width, 4);
+  assert.equal(geom.skybox.data.length, 6 * 4 * 4 * 3);
+  assert.deepEqual(Array.from(geom.skybox.data.slice(0, 3)), [255, 0, 0]);
+  assert.equal(textures.skyboxMap(null).getHex(), 0);
+});
+
 test('adds plane material emission to the tinted ambient term', { timeout: 8000 }, async t => {
   const [glowing, plain] = await compiledGeoms(t, '<material name="ground" emission=".5"/>', `
     <geom type="plane" size="6 6 .1" material="ground"/>
