@@ -1,0 +1,77 @@
+{
+ "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "ffprobe": [
+  "r_frame_rate=60/1",
+  "avg_frame_rate=60/1",
+  "duration=20.000000",
+  "nb_frames=1200"
+ ],
+ "video_frames": 1200,
+ "windows": [
+  {
+   "window": "all",
+   "from_s": 0,
+   "to_s": 20,
+   "raf_per_s": 35.9,
+   "distinct_canvas_per_s": 35.8,
+   "mean_abs_rgb_diff_per_px_on_change": 0.1848,
+   "mean_changed_px_on_change": 701.0,
+   "ws_msgs_per_s": 57.2,
+   "ws_state_changes_per_s": 57.2,
+   "encoded_exact_distinct_per_s": 59.7,
+   "mpdecimate_kept_per_s": 22.6
+  },
+  {
+   "window": "a",
+   "from_s": 0.0,
+   "to_s": 5.0,
+   "raf_per_s": 32.8,
+   "distinct_canvas_per_s": 32.6,
+   "mean_abs_rgb_diff_per_px_on_change": 0.4225,
+   "mean_changed_px_on_change": 861.0,
+   "ws_msgs_per_s": 57.0,
+   "ws_state_changes_per_s": 56.8,
+   "encoded_exact_distinct_per_s": 59.8,
+   "mpdecimate_kept_per_s": 30.6
+  },
+  {
+   "window": "b",
+   "from_s": 5.0,
+   "to_s": 10.0,
+   "raf_per_s": 36.4,
+   "distinct_canvas_per_s": 36.2,
+   "mean_abs_rgb_diff_per_px_on_change": 0.1967,
+   "mean_changed_px_on_change": 758.0,
+   "ws_msgs_per_s": 57.4,
+   "ws_state_changes_per_s": 57.4,
+   "encoded_exact_distinct_per_s": 60.0,
+   "mpdecimate_kept_per_s": 27.0
+  },
+  {
+   "window": "c",
+   "from_s": 10.0,
+   "to_s": 15.0,
+   "raf_per_s": 38.4,
+   "distinct_canvas_per_s": 38.2,
+   "mean_abs_rgb_diff_per_px_on_change": 0.0954,
+   "mean_changed_px_on_change": 651.0,
+   "ws_msgs_per_s": 57.2,
+   "ws_state_changes_per_s": 57.2,
+   "encoded_exact_distinct_per_s": 59.8,
+   "mpdecimate_kept_per_s": 20.2
+  },
+  {
+   "window": "d",
+   "from_s": 15.0,
+   "to_s": 20.0,
+   "raf_per_s": 35.8,
+   "distinct_canvas_per_s": 35.6,
+   "mean_abs_rgb_diff_per_px_on_change": 0.0509,
+   "mean_changed_px_on_change": 549.0,
+   "ws_msgs_per_s": 57.4,
+   "ws_state_changes_per_s": 57.4,
+   "encoded_exact_distinct_per_s": 59.2,
+   "mpdecimate_kept_per_s": 12.8
+  }
+ ]
+}

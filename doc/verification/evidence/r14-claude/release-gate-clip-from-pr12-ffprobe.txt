@@ -1,0 +1,5 @@
+r_frame_rate=60/1
+avg_frame_rate=60/1
+duration=6.000000
+nb_frames=360
+nb_read_frames=360

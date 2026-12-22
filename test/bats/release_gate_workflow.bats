@@ -156,7 +156,7 @@ reject() {
     '    steps: [{run: docker buildx bake --push}]' \
     '    steps: [{run: docker build --push .}]' \
     '    steps: [{uses: docker/build-push-action@v7, with: {outputs: "type=registry"}}]' \
-    '    steps: [{run: skopeo copy image docker://ghcr.io/o/r}]' \
+    '    steps: [{run: skopeo copy image docker://ghcr.io/ycpss91255-lab/image}]' \
     '    steps: [{run: "d=docker; $d push image"}]' \
     $'    permissions: {id-token: write}\n    steps: [{uses: pypa/gh-action-pypi-publish@release/v1}]' \
     $'    uses: owner/repo/.github/workflows/promote.yaml@v1\n    secrets: inherit'; do

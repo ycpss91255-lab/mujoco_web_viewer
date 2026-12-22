@@ -6,10 +6,10 @@ import { WebSocketServer } from 'ws';
 const xml = await readFile(new URL('./fixtures/pendulum.xml', import.meta.url));
 const entry = 'pendulum.xml';
 
-export async function startFake({ key = '', silentHello = false } = {}) {
-  let assets = xml;
+export async function startFake({ key = '', silentHello = false, model = xml, files = {} } = {}) {
+  let assets = Buffer.from(model);
   const manifest = {
-    protocol: 'mjviz.v1', mujoco_version: '3.12.0', entry, files: [entry],
+    protocol: 'mjviz.v1', mujoco_version: '3.12.0', entry, files: [entry, ...Object.keys(files)],
     model_sha256: createHash('sha256').update(entry).update('\0').update(assets).digest('hex'),
   };
   let manifestRequests = 0;
@@ -31,6 +31,7 @@ export async function startFake({ key = '', silentHello = false } = {}) {
       if (decoded.startsWith('/') || /[\\\0]/.test(decoded) || decoded.split('/').includes('..')) {
         return res.writeHead(400).end();
       }
+      if (Object.hasOwn(files, decoded)) return res.end(files[decoded]);
     }
     res.writeHead(404).end();
   });

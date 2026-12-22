@@ -8,6 +8,8 @@ commit-attribution:
       with:
         fetch-depth: 0
         persist-credentials: false
+    - name: Check for local identifiers
+      run: python3 script/ci/check_local_identifiers.py
     - name: Validate release version
       if: github.ref_type == 'tag'
       run: bash script/ci/release_version.sh
@@ -44,13 +46,17 @@ chromium-e2e:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       with:
         repository: ycpss91255-lab/mujoco
-        ref: 065da2adb3115e13b5d34b58a278fd5aefe1219e
+        ref: 245e3ec8b49963ca9db0b34155647e7f08d60016
         path: simulator
         persist-credentials: false
     - name: Build the pinned simulator stream image
       run: docker build --build-arg TEST_TOOLS_IMAGE=test-tools:v0.43.0-rc9 --target stream --tag mujoco-stream:viewer-ci simulator
     - run: npm ci
     - run: npx playwright install --with-deps chromium
+    - name: Install recording regression dependencies
+      run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb xauth
+    - name: Check the demo recording gates
+      run: bash test/e2e/demo-rate.sh
     - name: Render the streamed model in Chromium using software WebGL
       run: bash script/ci/real-stream-container.sh mujoco-stream:viewer-ci 2>&1 | tee "$RUNNER_TEMP/viewer-e2e.log"
       shell: bash
