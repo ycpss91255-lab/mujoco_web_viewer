@@ -307,8 +307,37 @@ test('aligns the first cylinder slice with native +X at ten slices', async t => 
     undefined, '<visual><quality numslices="10" numstacks="5"/></visual>');
   const geometry = textures.cylinderGeometry(rod.size[0], rod.size[1], rod.numslices, rod.numstacks);
   const positions = geometry.getAttribute('position');
-  assert.equal(geometry.parameters.radialSegments, 10);
-  assert.equal(geometry.parameters.heightSegments, 5);
+  assert.equal(geometry.index.count, 6 * 10 * (5 + 2 * 2 - 1));
   assert.ok(Math.abs(positions.getX(0) - .15) < 1e-6);
   assert.ok(Math.abs(positions.getY(0)) < 1e-6);
+});
+
+test('subdivides both cylinder caps into half as many radial bands as stacks', () => {
+  for (const stacks of [2, 3, 6, 7, 40]) {
+    const shape = textures.cylinderGeometry(1, 2, 11, stacks);
+    const { position, normal } = shape.attributes;
+    for (const sign of [-1, 1]) {
+      const radii = new Set();
+      for (let i = 0; i < position.count; i++) {
+        if (normal.getZ(i) !== sign) continue;
+        assert.equal(position.getZ(i), sign * 2);
+        radii.add(Math.round(1e5 * Math.hypot(position.getX(i), position.getY(i))));
+      }
+      const bands = Math.floor(stacks / 2);
+      assert.deepEqual(radii, new Set(Array.from({ length: bands + 1 }, (_, i) => Math.round(1e5 * i / bands))));
+      assert.equal(shape.index.count, 6 * 11 * (stacks + 2 * bands - 1));
+    }
+  }
+});
+
+test('splits shaft quads from the upper slice to the next lower slice', () => {
+  const shape = textures.cylinderGeometry(1, 1, 5, 2);
+  const p = shape.attributes.position;
+  const edges = [];
+  for (let i = 0; i < shape.index.count; i += 3) {
+    const triangle = Array.from(shape.index.array.slice(i, i + 3));
+    if (triangle.some(j => p.getX(j) === 1 && p.getZ(j) === 1) &&
+        triangle.some(j => p.getY(j) > .9 && p.getZ(j) === 0)) edges.push(triangle);
+  }
+  assert.equal(edges.length, 2);
 });

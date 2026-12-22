@@ -110,6 +110,15 @@ try {
   }
 
   if (fake) {
+    await page.addInitScript(() => {
+      const gl = WebGL2RenderingContext.prototype;
+      const draw = gl.drawElements;
+      window.drawCounts = new Set();
+      gl.drawElements = function (...args) {
+        window.drawCounts.add(args[1]);
+        return draw.apply(this, args);
+      };
+    });
     const releaseModel = await holdModel();
     let releaseSocket;
     const socketGate = new Promise(resolve => { releaseSocket = resolve; });
@@ -135,6 +144,9 @@ try {
   }
   const first = await screenshot(page);
   if (fake) {
+    const postIndices = 6 * 28 * (16 + 2 * 8 - 1);
+    assert.ok(await page.evaluate(count => window.drawCounts.has(count), postIndices),
+      'Pendulum post must draw the compiled shaft and both subdivided caps');
     const positions = [orangeCenter(first)];
     for (let i = 0; i < 5; i++) {
       await delay(200);
