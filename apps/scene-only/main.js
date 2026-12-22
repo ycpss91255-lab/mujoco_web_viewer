@@ -46,7 +46,7 @@ function cylinder(radius, halfLength, openEnded = false) {
     .rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
 }
 
-function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, numquads, planeHalfExtents, headlight, lights }) {
+function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, numquads, numslices, numstacks, planeHalfExtents, headlight, lights }) {
   switch (type) {
     case 'plane': return planeGeometry([x, y, z], planeHalfExtents, headlight, lights);
     case 'sphere': return texture ? sphere(x) : new THREE.SphereGeometry(x, 32, 20);
@@ -57,7 +57,7 @@ function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, numqua
     case 'box': return new THREE.BoxGeometry(2 * x, 2 * y, 2 * z, numquads, numquads, numquads);
     case 'cylinder': return texture ? cylinder(x, y) : new THREE.CylinderGeometry(x, x, 2 * y, 32).rotateX(Math.PI / 2);
     case 'capsule': {
-      if (!texture) return new THREE.CapsuleGeometry(x, 2 * y, 10, 24).rotateX(Math.PI / 2);
+      if (!texture) return new THREE.CapsuleGeometry(x, 2 * y, Math.floor(numstacks / 2), numslices, numstacks).rotateX(Math.PI / 2);
       const parts = [
         cylinder(x, y, true),
         sphere(x, 0, Math.PI / 2).translate(0, 0, y),

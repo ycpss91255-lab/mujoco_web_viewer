@@ -287,3 +287,10 @@ test('adds solid material emission only to the tinted ambient term', async t => 
   assert.deepEqual(box.headlight.ambient, [.625, .75, 1]);
   assert.deepEqual(sphere.headlight.ambient, [.125, .25, .5]);
 });
+
+test('uses compiled capsule subdivisions for vertex lighting', async t => {
+  const [rod] = await compiledGeoms(t, '', '<geom type="capsule" size=".05 .5"/>',
+    undefined, '<visual><quality numslices="36" numstacks="12"/></visual>');
+  assert.equal(rod.numslices, 36);
+  assert.equal(rod.numstacks, 12);
+});

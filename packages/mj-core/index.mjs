@@ -168,6 +168,10 @@ export function geomDescriptions({ mj, model, data }) {
     };
     const material = model.geom_matid[i];
     if (type === 'box') geom.numquads = model.vis.quality.numquads;
+    if (type === 'capsule') {
+      geom.numslices = model.vis.quality.numslices;
+      geom.numstacks = model.vis.quality.numstacks;
+    }
     const specular = material < 0 ? .5 : model.mat_specular[material];
     const shininess = material < 0 ? .5 : model.mat_shininess[material];
     const emission = material < 0 ? 0 : model.mat_emission[material];
