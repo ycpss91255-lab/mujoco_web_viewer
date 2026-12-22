@@ -72,6 +72,11 @@ export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headligh
   const xs = grid(x, halfWidth);
   const ys = grid(y, halfHeight).reverse();
   const shape = new THREE.PlaneGeometry(2 * halfWidth, 2 * halfHeight, xs.length - 1, ys.length - 1);
+  const indices = shape.index.array;
+  for (let i = 0; i < indices.length; i += 6) {
+    indices[i + 2] = indices[i + 4];
+    indices[i + 3] = indices[i];
+  }
   const { position, uv } = shape.attributes;
   for (let i = 0; i < position.count; i++) {
     const px = xs[i % xs.length];

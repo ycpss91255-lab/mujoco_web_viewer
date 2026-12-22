@@ -273,3 +273,8 @@ test('uses compiled box subdivisions for vertex lighting', async t => {
     undefined, '<visual><quality numquads="6"/></visual>');
   assert.equal(box.numquads, 6);
 });
+
+test('splits plane cells along the native upper-left to lower-right diagonal', () => {
+  const shape = planeGeometry([2, 2, 1], [2, 2], { specular: [1, 1, 1] });
+  assert.deepEqual(Array.from(shape.index.array.slice(0, 6)), [0, 3, 4, 0, 4, 1]);
+});
