@@ -17,11 +17,16 @@ test('authenticates, animates WASM geoms, replaces models and reconnects', { tim
   const statuses = [];
   const poses = [];
   let models = 0;
+  const fieldsOfView = [];
   let malformed = 0;
   const stop = connect({
     origin: fake.origin, key: 'fixture-key',
     onStatus: status => statuses.push(status),
-    onModel: geoms => { assert.equal(geoms.length, 6); models++; },
+    onModel(geoms, fovy) {
+      fieldsOfView.push(fovy);
+      assert.equal(geoms.length, 6);
+      models++;
+    },
     onPose: ({ positions }) => poses.push(positions[4 * 3]),
     onMalformed: count => { malformed = count; },
   });
@@ -33,6 +38,7 @@ test('authenticates, animates WASM geoms, replaces models and reconnects', { tim
   await until(() => malformed === 1);
   fake.reload();
   await until(() => models === 2);
+  assert.deepEqual(fieldsOfView, [45, 45]);
   fake.reload(false);
   fake.disconnect();
   await until(() => fake.authCount === 2 && models === 3);

@@ -92,7 +92,7 @@ function start() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const panel = document.querySelector('[data-scene]');
   panel.append(renderer.domElement);
-  const camera = new THREE.PerspectiveCamera(43, 1, .01, 2000);
+  const camera = new THREE.PerspectiveCamera(45, 1, .01, 2000);
   camera.up.set(0, 0, 1);
   camera.position.set(3, -7, 3.4);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -127,7 +127,9 @@ function start() {
       status.parentElement.hidden = false;
       frames.textContent = `Dropped frames ${count}`;
     },
-    onModel(geoms) {
+    onModel(geoms, fovy) {
+      camera.fov = fovy;
+      camera.updateProjectionMatrix();
       scene.background?.dispose?.();
       scene.background = skyboxMap(geoms[0]?.skybox);
       for (const mesh of objects) {

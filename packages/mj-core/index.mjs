@@ -300,7 +300,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
         }
         if (loaded) {
           const geoms = geomDescriptions(loaded);
-          onModel(geoms);
+          onModel(geoms, loaded.model.vis.global.fovy);
           dispose(state);
           state = loaded;
           loaded = undefined;
