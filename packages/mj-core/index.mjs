@@ -120,10 +120,12 @@ export function geomDescriptions({ mj, model, data }) {
     const material = model.geom_matid[i];
     if (type === 'plane') {
       if (headlight) {
+        const emission = material < 0 ? 0 : model.mat_emission[material];
         const specular = material < 0 ? .5 : model.mat_specular[material];
         const shininess = material < 0 ? .5 : model.mat_shininess[material];
         geom.headlight = {
           ...headlight,
+          ambient: headlight.ambient.map(value => value + emission),
           specular: headlight.specular.map(value => value * specular),
           shininess: 128 * shininess,
         };
