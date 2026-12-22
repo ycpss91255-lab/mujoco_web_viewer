@@ -58,6 +58,65 @@ export function textureCoordinates(shape, { type, size: [x, y, z], texture, uvs 
   shape.setAttribute('uv', uv);
 }
 
+export function cylinderGeometry(radius, halfLength, numslices, numstacks) {
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  const circle = Array.from({ length: numslices }, (_, i) => {
+    const angle = 2 * Math.PI * i / numslices;
+    return [Math.cos(angle), Math.sin(angle)];
+  });
+
+  function ring(r, z, sign = 0) {
+    const start = positions.length / 3;
+    for (const [x, y] of circle) {
+      positions.push(r * x, r * y, z);
+      if (sign) normals.push(0, 0, sign);
+      else normals.push(x, y, 0);
+    }
+    return start;
+  }
+
+  function connect(a, b) {
+    for (let i = 0; i < numslices; i++) {
+      const j = (i + 1) % numslices;
+      indices.push(a + i, a + j, b + i, a + j, b + j, b + i);
+    }
+  }
+
+  let lower = ring(radius, -halfLength);
+  for (let i = 1; i <= numstacks; i++) {
+    const upper = ring(radius, halfLength * (2 * i / numstacks - 1));
+    connect(lower, upper);
+    lower = upper;
+  }
+
+  const bands = Math.max(1, Math.floor(numstacks / 2));
+  for (const sign of [-1, 1]) {
+    const z = sign * halfLength;
+    const center = positions.length / 3;
+    positions.push(0, 0, z);
+    normals.push(0, 0, sign);
+    let inner = ring(radius / bands, z, sign);
+    for (let i = 0; i < numslices; i++) {
+      const j = (i + sign + numslices) % numslices;
+      indices.push(center, inner + i, inner + j);
+    }
+    for (let i = 2; i <= bands; i++) {
+      const outer = ring(radius * i / bands, z, sign);
+      if (sign > 0) connect(outer, inner);
+      else connect(inner, outer);
+      inner = outer;
+    }
+  }
+
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  shape.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  shape.setIndex(indices);
+  return shape;
+}
+
 export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headlight, lights = []) {
   if (!lights.length && !headlight?.specular.some(value => value > 0)) {
     return new THREE.PlaneGeometry(2 * halfWidth, 2 * halfHeight);

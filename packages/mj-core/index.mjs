@@ -168,7 +168,7 @@ export function geomDescriptions({ mj, model, data }) {
     };
     const material = model.geom_matid[i];
     if (type === 'box') geom.numquads = model.vis.quality.numquads;
-    if (type === 'capsule') {
+    if (type === 'capsule' || type === 'cylinder') {
       geom.numslices = model.vis.quality.numslices;
       geom.numstacks = model.vis.quality.numstacks;
     }
