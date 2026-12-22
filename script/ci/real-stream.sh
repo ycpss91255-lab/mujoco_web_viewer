@@ -12,18 +12,17 @@ log="$(mktemp)"
   cd "$sim"
   exec script/mj-up stream
 ) > "$log" 2>&1 &
-export MJ_DEMO_PID=$!
+sim_pid=$!
 cleanup() {
-  kill -CONT "$MJ_DEMO_PID" 2>/dev/null || true
-  kill -TERM "$MJ_DEMO_PID" 2>/dev/null || true
-  wait "$MJ_DEMO_PID" || true
+  kill -TERM "$sim_pid" 2>/dev/null || true
+  wait "$sim_pid" || true
   cat "$log"
   rm -f "$log"
 }
 trap cleanup EXIT
 for attempt in {1..40}; do
   if curl -fsS "$MJ_REAL_ORIGIN/healthz" >/dev/null 2>&1; then break; fi
-  kill -0 "$MJ_DEMO_PID"
+  kill -0 "$sim_pid"
   sleep .25
 done
 curl -fsS "$MJ_REAL_ORIGIN/healthz" >/dev/null

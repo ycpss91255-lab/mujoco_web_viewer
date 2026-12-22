@@ -12,6 +12,7 @@ test('owns a known container before starting it and removes it after a failed la
   await assert.rejects(startRuntime('test-image', 'unique-viewer', {}, docker), /start failed/);
   assert.equal(calls[0][0], 'create');
   assert.ok(calls[0].includes('unique-viewer'));
+  assert.ok(calls[0].includes('owner=mujoco_web_viewer'));
   assert.deepEqual(calls.slice(1), [['start', 'owned-container-id'], ['rm', '--force', 'owned-container-id']]);
 });
 
@@ -21,7 +22,10 @@ test('removes exactly the started runtime when the test completes', async () => 
     calls.push(args);
     return { stdout: args[0] === 'create' ? 'owned-container-id\n' : '' };
   };
-  const runtime = await startRuntime('test-image', 'unique-viewer', {}, docker);
+  const runtime = await startRuntime('test-image', 'unique-viewer', { VIEWER_E2E_OWNER: 'test-owner' }, docker);
+  const label = calls[0].indexOf('--label');
+  assert.ok(label > 0);
+  assert.equal(calls[0][label + 1], 'owner=test-owner');
   await runtime.close();
   assert.deepEqual(calls.slice(1), [['start', 'owned-container-id'], ['logs', 'owned-container-id'], ['rm', '--force', 'owned-container-id']]);
 });

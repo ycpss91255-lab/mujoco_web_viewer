@@ -1,4 +1,4 @@
-== host: cyc-nuc-002  repo: ycpss91255-lab/mujoco @ b5acbc6 Merge pull request #13 from ycpss91255-lab/feat/r10-viewer-fps
+== host: core.cyc-nuc-002  repo: ycpss91255-lab/mujoco @ b5acbc6 Merge pull request #13 from ycpss91255-lab/feat/r10-viewer-fps
 == just docker run -t stream -d  (MJ_VIEWER_IMAGE unset, default pin)
 ./script/run.sh "$@"
  Container mujoco-readme-mj-e36f75e04453-stream-1  Creating

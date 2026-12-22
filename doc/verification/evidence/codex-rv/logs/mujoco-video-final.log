@@ -27,6 +27,6 @@ Chromium rendered nonblank, moving geoms from the configured stream
 
  INFO  Gracefully shutting down. Please wait...
 total 344
--rw-r--r-- 1 cyc cyc  25850 Dec  8 10:26 demo.mp4
--rw-r--r-- 1 cyc cyc 321932 Dec  8 10:26 demo.webm
+-rw-r--r-- 1 user user  25850 Dec  8 10:26 demo.mp4
+-rw-r--r-- 1 user user 321932 Dec  8 10:26 demo.webm
 exit=0

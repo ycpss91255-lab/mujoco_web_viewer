@@ -37,6 +37,17 @@ test('workflow gates merge queue and releases on verification independently of P
   assert.match(jobs['call-release'].if, /github.event_name == 'push'/);
 });
 
+test('main CI checks tracked files for local identifiers before rollup', () => {
+  const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
+  const attribution = jobs['commit-attribution'];
+  const checkout = attribution.steps.findIndex(step => step.uses?.startsWith('actions/checkout@'));
+  const check = attribution.steps.findIndex(step => step.run === 'python3 script/ci/check_local_identifiers.py');
+  assert.ok(checkout >= 0 && check > checkout);
+  assert.equal(attribution.if, undefined);
+  assert.equal(attribution.steps[check].if, undefined);
+  assert.ok(jobs['ci-rollup'].needs.includes('commit-attribution'));
+});
+
 test('Chromium uses the supported Ubuntu image for the pinned Playwright version', () => {
   const { jobs } = parse(readFileSync('.github/workflows/main.yaml', 'utf8'));
   assert.equal(jobs['chromium-e2e']['runs-on'], 'ubuntu-24.04');
@@ -64,7 +75,7 @@ test('real-picture verification runs the pinned simulator on every CI ref', () =
   const e2e = jobs['chromium-e2e'];
   assert.equal(e2e.if, undefined);
   const simulator = e2e.steps.find(step => step.with?.repository === 'ycpss91255-lab/mujoco');
-  assert.equal(simulator.with.ref, '065da2adb3115e13b5d34b58a278fd5aefe1219e');
+  assert.equal(simulator.with.ref, '245e3ec8b49963ca9db0b34155647e7f08d60016');
   assert.ok(e2e.steps.some(step => /docker build .*--target stream .* simulator/.test(step.run)));
   assert.ok(e2e.steps.some(step => step.run?.includes('real-stream-container.sh mujoco-stream:viewer-ci')));
 });
@@ -77,12 +88,12 @@ test('runtime deployment is required on native AMD64 and ARM64 runners', () => {
   assert.ok(jobs['ci-rollup'].needs.includes('runtime-boot'));
 });
 
-test('recording refuses to use the fake stream or skip the pause', t => {
+test('recording requires a real stream', t => {
   const work = mkdtempSync('/tmp/mj-record-test-');
   t.after(() => rmSync(work, { recursive: true, force: true }));
   writeFileSync(work + '/docker', '#!/bin/sh\necho unexpected-docker >&2\nexit 2\n', { mode: 0o755 });
   const recording = spawnSync('bash', ['script/ci/record_demo.sh'], {
-    encoding: 'utf8', env: { ...process.env, MJ_REAL_ORIGIN: '', MJ_DEMO_PID: '', PATH: work + ':' + process.env.PATH, VIEWER_IMAGE: '' },
+    encoding: 'utf8', env: { ...process.env, MJ_REAL_ORIGIN: '', PATH: work + ':' + process.env.PATH, VIEWER_IMAGE: '' },
   });
   assert.notEqual(recording.status, 0);
   assert.match(recording.stderr, /MJ_REAL_ORIGIN/);

@@ -2,7 +2,7 @@
 {"timestamp":"2026-12-08T01:06:22.673640Z","severity_text":"INFO","severity_number":9,"body":"config_components_absent","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.base/dist/script/docker/lib/deploy.sh","code.lineno":1022,"thread.id":"56","display":"[setup] no config/<component>/ directory under /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/config; nothing is bind-mounted in development or baked at deploy."}}
 {"timestamp":"2026-12-08T01:06:22.697114Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.base/dist/script/docker/lib/deploy.sh","code.lineno":1033,"thread.id":"56","display":"[setup] these files sit directly under /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/config/ and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example serve.json. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
 {"timestamp":"2026-12-08T01:06:22.738970Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.base/dist/script/docker/lib/setup_cmd.sh","code.lineno":2516,"thread.id":"56","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mj-boot-d6kf3yahmk  WS=/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk
+[setup] USER=user (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=mj-boot-d6kf3yahmk  WS=/tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk
 #0 building with "default" instance using docker driver
 
 #1 [internal] load build definition from Dockerfile
@@ -37,9 +37,9 @@
 #8 exporting config sha256:217a7a87c3bb5547bb096385ed123f7cb1a6bf122fa29e0d6e9fe75c76770e3a 0.0s done
 #8 exporting attestation manifest sha256:8a3f65c8bafe756ae2fe398e3541530daa4abe5e2eeb4494e88fc31c31257672 0.0s done
 #8 exporting manifest list sha256:e5caf6cf760f196c3c3420291e9587fea89f049e8e8b8e0ac8e604347eb9d4fb 0.0s done
-#8 naming to docker.io/cyc/mj-boot-d6kf3yahmk:runtime
-#8 naming to docker.io/cyc/mj-boot-d6kf3yahmk:runtime done
-#8 unpacking to docker.io/cyc/mj-boot-d6kf3yahmk:runtime 0.0s done
+#8 naming to local/mj-boot-d6kf3yahmk:runtime
+#8 naming to local/mj-boot-d6kf3yahmk:runtime done
+#8 unpacking to local/mj-boot-d6kf3yahmk:runtime 0.0s done
 #8 DONE 0.3s
 [run] ────────────────────────────────────────────────────────────
 [run] Files
@@ -48,15 +48,15 @@
 [run]   .env         : /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/.env
 [run]   compose.yaml : /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk/compose.yaml
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/mj-boot-d6kf3yahmk
+[run]   image / tag  : local/mj-boot-d6kf3yahmk
 [run]   project      : mj-boot-d6kf3yahmk
 [run]   workspace    : /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = /tmp/tmp.D6kf3YaHmK/mj-boot-d6kf3yahmk
 [run] setup.toml

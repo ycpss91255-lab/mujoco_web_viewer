@@ -18,7 +18,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-container="$(docker run --detach --init --network host --label owner=mujoco_web_viewer \
+container="$(docker run --detach --init --network host --label "owner=${VIEWER_E2E_OWNER:-mujoco_web_viewer}" \
   -e MJ_WS_PORT -e MJ_WS_AUTH_KEY -e MUJOCO_GL=disable "$image")"
 docker exec "$container" mj-up stream >"$log" 2>&1 &
 workload=$!
