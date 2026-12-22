@@ -278,3 +278,12 @@ test('splits plane cells along the native upper-left to lower-right diagonal', (
   const shape = planeGeometry([2, 2, 1], [2, 2], { specular: [1, 1, 1] });
   assert.deepEqual(Array.from(shape.index.array.slice(0, 6)), [0, 3, 4, 0, 4, 1]);
 });
+
+test('adds solid material emission only to the tinted ambient term', async t => {
+  const [box, sphere] = await compiledGeoms(t, '<material name="red" rgba=".75 .25 .25 1" emission=".5"/>', `
+    <geom type="box" size=".5 .5 .5" material="red"/>
+    <geom type="sphere" size=".5"/>
+  `, undefined, '<visual><headlight ambient=".125 .25 .5"/></visual>');
+  assert.deepEqual(box.headlight.ambient, [.625, .75, 1]);
+  assert.deepEqual(sphere.headlight.ambient, [.125, .25, .5]);
+});
