@@ -103,6 +103,7 @@ export function geomDescriptions({ mj, model, data }) {
     headlight = {
       ambient: light.active ? Array.from(light.ambient) : [.3, .3, .3],
       diffuse: light.active ? Array.from(light.diffuse) : [0, 0, 0],
+      specular: light.active ? Array.from(light.specular) : [0, 0, 0],
     };
   }
   const planeGridLimit = 200;
@@ -118,6 +119,15 @@ export function geomDescriptions({ mj, model, data }) {
     };
     const material = model.geom_matid[i];
     if (type === 'plane') {
+      if (headlight) {
+        const specular = material < 0 ? .5 : model.mat_specular[material];
+        const shininess = material < 0 ? .5 : model.mat_shininess[material];
+        geom.headlight = {
+          ...headlight,
+          specular: headlight.specular.map(value => value * specular),
+          shininess: 128 * shininess,
+        };
+      }
       geom.planeHalfExtents = Array.from(geom.size.subarray(0, 2), (size, axis) => {
         if (size > 0) return size;
         const repeat = material < 0 ? 0 : repeats[2 * material + axis];
@@ -142,7 +152,6 @@ export function geomDescriptions({ mj, model, data }) {
           const srgb = textureColorSpaces[texture] === mj.mjtColorSpace.mjCOLORSPACE_SRGB.value;
           textureImages.set(texture, { width, height, channels, data, srgb });
         }
-        if (type === 'plane' && headlight) geom.headlight = headlight;
         geom.texture = {
           ...textureImages.get(texture),
           repeat: repeats.slice(2 * material, 2 * material + 2),

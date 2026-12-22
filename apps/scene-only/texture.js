@@ -67,30 +67,83 @@ function decodeTexture(shader) {
     `));
 }
 
-export function texturedMaterial(properties, headlight) {
-  const material = headlight ? new THREE.MeshBasicMaterial(properties) : new THREE.MeshStandardMaterial(properties);
-  if (properties.map?.colorSpace === THREE.NoColorSpace) {
-    material.defines = { ...material.defines, MUJOCO_DECODE_TEXTURE: 1 };
-    material.onBeforeCompile = decodeTexture;
+export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headlight) {
+  if (!headlight?.specular.some(value => value > 0)) {
+    return new THREE.PlaneGeometry(2 * halfWidth, 2 * halfHeight);
   }
-  if (!headlight) return material;
-  const { ambient, diffuse } = headlight;
-  material.onBeforeCompile = shader => {
-    decodeTexture(shader);
-    shader.uniforms.headlightAmbient = { value: new THREE.Vector3(...ambient) };
-    shader.uniforms.headlightDiffuse = { value: new THREE.Vector3(...diffuse) };
-    shader.vertexShader = `varying float headlightCosine;
-${shader.vertexShader}`.replace('#include <begin_vertex>', `
-      #include <begin_vertex>
-      headlightCosine = max(normalize(normalMatrix * vec3(0.0, 0.0, 1.0)).z, 0.0);
-    `);
-    shader.fragmentShader = `uniform vec3 headlightAmbient;
-uniform vec3 headlightDiffuse;
-varying float headlightCosine;
-${shader.fragmentShader}`.replace('#include <colorspace_fragment>', `
-      #include <colorspace_fragment>
-      gl_FragColor.rgb *= clamp(headlightAmbient + headlightDiffuse * headlightCosine, 0.0, 1.0);
-    `);
-  };
-  return material;
+  function grid(size, extent) {
+    const step = size ? Math.max(spacing, size / 198) : extent / 200;
+    const count = size ? 2 * Math.floor(size / (2 * step)) : 200;
+    const points = Array.from({ length: count + 1 }, (_, i) => (2 * i - count) * step);
+    if (size && count * step < size) return [-size, ...points, size];
+    return points;
+  }
+  const xs = grid(x, halfWidth);
+  const ys = grid(y, halfHeight).reverse();
+  const shape = new THREE.PlaneGeometry(2 * halfWidth, 2 * halfHeight, xs.length - 1, ys.length - 1);
+  const { position, uv } = shape.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const px = xs[i % xs.length];
+    const py = ys[Math.floor(i / xs.length)];
+    position.setXY(i, px, py);
+    uv.setXY(i, .5 + px / (2 * halfWidth), .5 + py / (2 * halfHeight));
+  }
+  return shape;
+}
+
+export function texturedMaterial(properties, headlight) {
+  if (!headlight) {
+    const material = new THREE.MeshStandardMaterial(properties);
+    if (properties.map?.colorSpace === THREE.NoColorSpace) {
+      material.defines = { ...material.defines, MUJOCO_DECODE_TEXTURE: 1 };
+      material.onBeforeCompile = decodeTexture;
+    }
+    return material;
+  }
+  const { color, map, opacity, side, transparent } = properties;
+  const { ambient, diffuse, specular, shininess } = headlight;
+  return new THREE.ShaderMaterial({
+    side, transparent,
+    defines: { HAS_TEXTURE: Boolean(map) },
+    uniforms: {
+      tint: { value: color },
+      map: { value: map },
+      opacity: { value: opacity },
+      ambient: { value: new THREE.Vector3(...ambient) },
+      diffuse: { value: new THREE.Vector3(...diffuse) },
+      specular: { value: new THREE.Vector3(...specular) },
+      shininess: { value: shininess },
+    },
+    vertexShader: `
+      uniform vec3 tint, ambient, diffuse, specular;
+      uniform float shininess;
+      varying vec3 litColor;
+      varying vec2 texCoord;
+      void main() {
+        vec4 eye = modelViewMatrix * vec4(position, 1.0);
+        vec3 n = normalize(normalMatrix * normal);
+        vec3 light = vec3(0.0, 0.0, 1.0);
+        litColor = tint * (ambient + diffuse * max(n.z, 0.0));
+        if (n.z > 0.0) {
+          vec3 halfway = normalize(light - normalize(eye.xyz));
+          litColor += specular * (shininess == 0.0 ? 1.0 : pow(max(dot(n, halfway), 0.0), shininess));
+        }
+        litColor = clamp(litColor, 0.0, 1.0);
+        texCoord = uv;
+        gl_Position = projectionMatrix * eye;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D map;
+      uniform float opacity;
+      varying vec3 litColor;
+      varying vec2 texCoord;
+      void main() {
+        gl_FragColor = vec4(litColor, opacity);
+        #ifdef HAS_TEXTURE
+          gl_FragColor *= texture2D(map, texCoord);
+        #endif
+      }
+    `,
+  });
 }

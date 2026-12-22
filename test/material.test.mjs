@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PNG } from 'pngjs';
 import { BoxGeometry, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, PlaneGeometry, RepeatWrapping } from 'three';
-import { textureCoordinates, textureMap } from '../apps/scene-only/texture.js';
+import * as textures from '../apps/scene-only/texture.js';
 import { connect } from '../packages/mj-core/index.mjs';
 import { startFake } from './fake-server.mjs';
+
+const { planeGeometry, textureCoordinates, textureMap } = textures;
 
 async function compiledGeoms(t, assets, geoms, files, settings = '') {
   const fake = await startFake({ files, model: `<mujoco>
@@ -133,5 +135,43 @@ test('uses MuJoCo headlight terms for textured floors without authored lights', 
   assert.deepEqual(floor.headlight, {
     ambient: Array(3).fill(Math.fround(.1)),
     diffuse: Array(3).fill(Math.fround(.4)),
+    specular: [.25, .25, .25],
+    shininess: 64,
   });
+});
+
+test('maps headlight specular and shininess per textured plane', { timeout: 8000 }, async t => {
+  const [glossy, matte] = await compiledGeoms(t, `
+    <texture name="checker" type="2d" builtin="checker" width="2" height="2"/>
+    <material name="glossy" texture="checker" specular=".5" shininess=".25"/>
+    <material name="matte" texture="checker" specular="0" shininess="0"/>
+  `, `
+    <geom type="plane" size="4 6 .1" material="glossy"/>
+    <geom type="plane" size="4 6 .1" material="matte"/>
+  `, undefined, '<visual><headlight specular=".25 .5 .75"/></visual>');
+  assert.deepEqual(glossy.headlight.specular, [.125, .25, .375]);
+  assert.equal(glossy.headlight.shininess, 32);
+  assert.deepEqual(matte.headlight.specular, [0, 0, 0]);
+  assert.equal(matte.headlight.shininess, 0);
+});
+
+test('samples plane highlights on the native grid with padded edges', () => {
+  const shape = planeGeometry([2.5, 0, 1], [2.5, 100], { specular: [.25, .25, .25] });
+  const { position, uv } = shape.attributes;
+  assert.equal(position.count, 5 * 201);
+  assert.deepEqual(Array.from({ length: 5 }, (_, i) => position.getX(i)), [-2.5, -2, 0, 2, 2.5]);
+  assert.equal(position.getY(5 * 100), 0);
+  assert.equal(uv.getX(1), Math.fround(.1));
+  shape.dispose();
+});
+
+test('lights plain planes with material or geom defaults without a texture', { timeout: 8000 }, async t => {
+  const [custom, plain] = await compiledGeoms(t, '<material name="ground" rgba=".6 .5 .4 1" specular=".75" shininess=".125"/>', `
+    <geom type="plane" size="6 6 .1" material="ground"/>
+    <geom type="plane" size="6 6 .1" rgba=".3 .5 .7 1"/>
+  `, undefined, '<visual><headlight specular=".25 .5 .75"/></visual>');
+  assert.deepEqual(custom.headlight.specular, [.1875, .375, .5625]);
+  assert.equal(custom.headlight.shininess, 16);
+  assert.deepEqual(plain.headlight.specular, [.125, .25, .375]);
+  assert.equal(plain.headlight.shininess, 64);
 });
