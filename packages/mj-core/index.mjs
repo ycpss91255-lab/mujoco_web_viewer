@@ -118,17 +118,19 @@ export function geomDescriptions({ mj, model, data }) {
       rgba: model.geom_rgba.slice(4 * i, 4 * i + 4),
     };
     const material = model.geom_matid[i];
+    if (headlight) {
+      const specular = material < 0 ? .5 : model.mat_specular[material];
+      const shininess = material < 0 ? .5 : model.mat_shininess[material];
+      geom.headlight = {
+        ...headlight,
+        specular: headlight.specular.map(value => value * specular),
+        shininess: 128 * shininess,
+      };
+    }
     if (type === 'plane') {
       if (headlight) {
         const emission = material < 0 ? 0 : model.mat_emission[material];
-        const specular = material < 0 ? .5 : model.mat_specular[material];
-        const shininess = material < 0 ? .5 : model.mat_shininess[material];
-        geom.headlight = {
-          ...headlight,
-          ambient: headlight.ambient.map(value => value + emission),
-          specular: headlight.specular.map(value => value * specular),
-          shininess: 128 * shininess,
-        };
+        geom.headlight.ambient = headlight.ambient.map(value => value + emission);
       }
       geom.planeHalfExtents = Array.from(geom.size.subarray(0, 2), (size, axis) => {
         if (size > 0) return size;
