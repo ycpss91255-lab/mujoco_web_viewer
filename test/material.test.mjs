@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PNG } from 'pngjs';
-import { BoxGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping } from 'three';
+import { BoxGeometry, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping } from 'three';
 import * as textures from '../apps/scene-only/texture.js';
 import { connect } from '../packages/mj-core/index.mjs';
 import { startFake } from './fake-server.mjs';
@@ -250,4 +250,20 @@ test('adds plane material emission to the tinted ambient term', { timeout: 8000 
   `, undefined, '<visual><headlight ambient=".125 .25 .5"/></visual>');
   assert.deepEqual(glowing.headlight.ambient, [.625, .75, 1]);
   assert.deepEqual(plain.headlight.ambient, [.125, .25, .5]);
+});
+
+test('blends transparent geoms twice with unshadowed lights while casting from both sides', async t => {
+  const [box] = await compiledGeoms(t, '', `
+    <light pos="0 0 4" cutoff="50"/>
+    <geom type="box" size=".6 .6 .3" rgba=".2 .8 .3 .5"/>
+  `);
+  const mesh = textures.litMesh(new BoxGeometry(), box, null, box.lights);
+  assert.equal(mesh.castShadow, true);
+  assert.equal(mesh.material.shadowSide, DoubleSide);
+  assert.equal(mesh.material.depthWrite, false);
+  assert.equal(mesh.material.uniforms.opacity.value, .5);
+  assert.equal(mesh.material.uniforms.depth0, undefined);
+  assert.equal(mesh.material.uniforms.light0.value.cutoff, 50);
+  assert.equal(mesh.children[0].material, mesh.material);
+  assert.ok(mesh.renderOrder < mesh.children[0].renderOrder);
 });

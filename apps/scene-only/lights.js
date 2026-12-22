@@ -80,7 +80,7 @@ export function lightShader(lights) {
       float visibility(highp sampler2DShadow depthMap, vec4 coord) {
         vec3 p = coord.xyz / coord.w;
         if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 1.0;
-        return texture(depthMap, p - vec3(0.0, 0.0, 0.0001));
+        return texture(depthMap, p);
       }
     `,
   };

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { connect } from '@mj-viewer/mj-core';
-import { centerPlane, planeGeometry, skyboxMap, textureCoordinates, texturedMaterial, textureMap } from './texture.js';
+import { centerPlane, planeGeometry, skyboxMap, textureCoordinates, litMesh, textureMap } from './texture.js';
 import './style.css';
 
 const labels = {
@@ -98,6 +98,8 @@ function start() {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0, 1.4);
   controls.update();
+  renderer.setTransparentSort((a, b) => a.renderOrder - b.renderOrder ||
+    (a.renderOrder < 0 ? a.z - b.z : b.z - a.z));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   let lights = [];
@@ -131,6 +133,7 @@ function start() {
       for (const mesh of objects) {
         if (!mesh) continue;
         scene.remove(mesh);
+        mesh.customDepthMaterial?.dispose();
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
@@ -152,14 +155,7 @@ function start() {
           map = maps.get(pixels);
           if (map) textureCoordinates(shape, geom);
         }
-        const [r, g, b, alpha] = geom.rgba;
-        const properties = {
-          color: new THREE.Color(r, g, b), map, opacity: alpha, transparent: alpha < 1 || geom.texture?.channels === 4,
-          side: geom.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
-        };
-        const material = texturedMaterial(properties, geom.headlight, lights, geom.specular);
-        const mesh = new THREE.Mesh(shape, material);
-        mesh.castShadow = geom.type !== 'plane' && alpha === 1;
+        const mesh = litMesh(shape, geom, map, lights);
         mesh.userData.plane = geom.type === 'plane';
         mesh.matrixAutoUpdate = false;
         if (geom.planeSteps?.some(Boolean)) {

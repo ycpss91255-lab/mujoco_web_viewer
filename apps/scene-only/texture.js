@@ -82,6 +82,31 @@ export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headligh
   return shape;
 }
 
+export function litMesh(shape, geom, map, lights) {
+  const [r, g, b, opacity] = geom.rgba;
+  const blended = opacity < .995;
+  const properties = {
+    color: new THREE.Color(r, g, b), map, opacity, transparent: blended || geom.texture?.channels === 4,
+    side: geom.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
+  };
+  const sources = blended ? lights.map(light => ({ ...light, castshadow: false })) : lights;
+  const material = texturedMaterial(properties, geom.headlight, sources, geom.specular);
+  const mesh = new THREE.Mesh(shape, material);
+  if (lights.some(light => light.castshadow)) {
+    mesh.castShadow = true;
+    material.shadowSide = THREE.DoubleSide;
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+      polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4,
+    });
+  }
+  if (blended) {
+    material.depthWrite = false;
+    mesh.renderOrder = -1;
+    mesh.add(new THREE.Mesh(shape, material));
+  }
+  return mesh;
+}
+
 export function texturedMaterial(properties, headlight, lights, specularScale) {
   const shader = lightShader(lights);
   const { color, map, opacity, side, transparent } = properties;
