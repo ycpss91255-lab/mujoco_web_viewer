@@ -1,3 +1,4 @@
+import { createLight } from './lights.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -45,9 +46,9 @@ function cylinder(radius, halfLength, openEnded = false) {
     .rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
 }
 
-function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, planeHalfExtents, headlight }) {
+function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, planeHalfExtents, headlight, lights }) {
   switch (type) {
-    case 'plane': return planeGeometry([x, y, z], planeHalfExtents, headlight);
+    case 'plane': return planeGeometry([x, y, z], planeHalfExtents, headlight, lights);
     case 'sphere': return texture ? sphere(x) : new THREE.SphereGeometry(x, 32, 20);
     case 'ellipsoid': {
       const unit = texture ? sphere(1) : new THREE.SphereGeometry(1, 32, 20);
@@ -96,11 +97,9 @@ function start() {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0, 1.4);
   controls.update();
-  const ambient = new THREE.HemisphereLight(0xe3efff, 0x75808e, 2.0);
-  ambient.position.set(0, 0, 1);
-  const sun = new THREE.DirectionalLight(0xffebd0, 2.4);
-  sun.position.set(-3, -4, 7);
-  scene.add(ambient, sun);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  let lights = [];
   let objects = [];
   const maps = new Map();
   let frameCamera = false;
@@ -134,6 +133,11 @@ function start() {
       }
       for (const map of maps.values()) map?.dispose();
       maps.clear();
+      for (const { source } of lights) {
+        scene.remove(source, source.target);
+        source.dispose();
+      }
+      lights = (geoms[0]?.lights ?? []).map(light => createLight(scene, light));
       objects = geoms.map(geom => {
         if (geom.rgba[3] === 0) return null;
         const shape = geometry(geom);
@@ -150,8 +154,9 @@ function start() {
           color: new THREE.Color(r, g, b), map, opacity: alpha, transparent: alpha < 1 || geom.texture?.channels === 4,
           side: geom.type === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
         };
-        const material = texturedMaterial(properties, geom.headlight);
+        const material = texturedMaterial(properties, geom.headlight, lights, geom.specular);
         const mesh = new THREE.Mesh(shape, material);
+        mesh.castShadow = geom.type !== 'plane' && alpha === 1;
         mesh.userData.plane = geom.type === 'plane';
         mesh.matrixAutoUpdate = false;
         scene.add(mesh);
@@ -159,7 +164,12 @@ function start() {
       });
       frameCamera = true;
     },
-    onPose({ positions, rotations }) {
+    onPose({ positions, rotations, lightPositions, lightDirections }) {
+      for (const { id, position, direction, source } of lights) {
+        position.fromArray(lightPositions, 3 * id);
+        direction.fromArray(lightDirections, 3 * id);
+        source.target.position.addVectors(position, direction);
+      }
       objects.forEach((mesh, i) => {
         if (!mesh) return;
         const p = i * 3;

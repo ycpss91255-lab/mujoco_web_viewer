@@ -188,6 +188,38 @@ test('lights boxes and capsules with geom and material defaults', async t => {
   assert.equal(capsule.headlight.shininess, 64);
 });
 
+test('adds active directional and spot lights alongside the headlight', async t => {
+  const [floor] = await compiledGeoms(t, '', `
+    <light type="directional" diffuse=".5 .25 0" castshadow="false"/>
+    <light type="spot" attenuation="1 2 3" cutoff="30" exponent="4" ambient=".25 0 0" specular="0 .5 1"/>
+    <light active="false"/>
+    <light type="point"/>
+    <geom type="plane" size="3 3 .1"/>
+  `);
+  assert.equal(floor.lights.length, 2);
+  const [sun, spot] = floor.lights;
+  assert.equal(sun.directional, true);
+  assert.equal(sun.castshadow, false);
+  assert.deepEqual(sun.diffuse, [.5, .25, 0]);
+  assert.equal(spot.directional, false);
+  assert.equal(spot.castshadow, true);
+  assert.deepEqual(spot.attenuation, [1, 2, 3]);
+  assert.equal(spot.cutoff, 30);
+  assert.equal(spot.exponent, 4);
+  assert.deepEqual(spot.ambient, [.25, 0, 0]);
+  assert.deepEqual(spot.specular, [0, .5, 1]);
+  assert.ok(floor.headlight.diffuse[0] > 0);
+});
+
+test('reserves fallback ambient for scenes without supported lights', async t => {
+  const settings = '<visual><headlight active="0"/></visual>';
+  const plane = '<geom type="plane" size="2 2 .1"/>';
+  const [lit] = await compiledGeoms(t, '', '<light/>' + plane, undefined, settings);
+  const [dark] = await compiledGeoms(t, '', plane, undefined, settings);
+  assert.deepEqual(lit.headlight.ambient, [0, 0, 0]);
+  assert.deepEqual(dark.headlight.ambient, [.3, .3, .3]);
+});
+
 test('adds plane material emission to the tinted ambient term', { timeout: 8000 }, async t => {
   const [glowing, plain] = await compiledGeoms(t, '<material name="ground" emission=".5"/>', `
     <geom type="plane" size="6 6 .1" material="ground"/>

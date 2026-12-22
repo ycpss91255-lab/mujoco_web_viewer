@@ -1,3 +1,4 @@
+import { lightShader } from './lights.js';
 import * as THREE from 'three';
 
 export function textureMap({ data, width, height, channels, srgb }) {
@@ -57,18 +58,8 @@ export function textureCoordinates(shape, { type, size: [x, y, z], texture, uvs 
   shape.setAttribute('uv', uv);
 }
 
-function decodeTexture(shader) {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
-    THREE.ShaderChunk.map_fragment.replace('diffuseColor *= sampledDiffuseColor;', `
-      #ifdef MUJOCO_DECODE_TEXTURE
-        sampledDiffuseColor = sRGBTransferEOTF(sampledDiffuseColor);
-      #endif
-      diffuseColor *= sampledDiffuseColor;
-    `));
-}
-
-export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headlight) {
-  if (!headlight?.specular.some(value => value > 0)) {
+export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headlight, lights = []) {
+  if (!lights.length && !headlight?.specular.some(value => value > 0)) {
     return new THREE.PlaneGeometry(2 * halfWidth, 2 * halfHeight);
   }
   function grid(size, extent) {
@@ -91,21 +82,16 @@ export function planeGeometry([x, y, spacing], [halfWidth, halfHeight], headligh
   return shape;
 }
 
-export function texturedMaterial(properties, headlight) {
-  if (!headlight) {
-    const material = new THREE.MeshStandardMaterial(properties);
-    if (properties.map?.colorSpace === THREE.NoColorSpace) {
-      material.defines = { ...material.defines, MUJOCO_DECODE_TEXTURE: 1 };
-      material.onBeforeCompile = decodeTexture;
-    }
-    return material;
-  }
+export function texturedMaterial(properties, headlight, lights, specularScale) {
+  const shader = lightShader(lights);
   const { color, map, opacity, side, transparent } = properties;
   const { ambient, diffuse, specular, shininess } = headlight;
   return new THREE.ShaderMaterial({
     side, transparent,
     defines: { HAS_TEXTURE: Boolean(map) },
     uniforms: {
+      ...shader.uniforms,
+      materialSpecular: { value: specularScale },
       tint: { value: color },
       map: { value: map },
       opacity: { value: opacity },
@@ -117,6 +103,7 @@ export function texturedMaterial(properties, headlight) {
     vertexShader: `
       uniform vec3 tint, ambient, diffuse, specular;
       uniform float shininess;
+      ${shader.vertexHeader}
       varying vec3 litColor;
       varying vec2 texCoord;
       void main() {
@@ -128,18 +115,22 @@ export function texturedMaterial(properties, headlight) {
           vec3 halfway = normalize(light - normalize(eye.xyz));
           litColor += specular * (shininess == 0.0 ? 1.0 : pow(max(dot(n, halfway), 0.0), shininess));
         }
+        ${shader.vertex}
         litColor = clamp(litColor, 0.0, 1.0);
         texCoord = uv;
         gl_Position = projectionMatrix * eye;
       }
     `,
     fragmentShader: `
+      ${shader.fragmentHeader}
       uniform sampler2D map;
       uniform float opacity;
       varying vec3 litColor;
       varying vec2 texCoord;
       void main() {
-        gl_FragColor = vec4(litColor, opacity);
+        vec3 color = litColor;
+        ${shader.fragment}
+        gl_FragColor = vec4(color, opacity);
         #ifdef HAS_TEXTURE
           gl_FragColor *= texture2D(map, texCoord);
         #endif
