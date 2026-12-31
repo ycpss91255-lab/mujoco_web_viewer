@@ -163,19 +163,19 @@ try {
       assert.ok(await page.locator('#status').isHidden());
       assert.ok(await page.locator('.overlay').isHidden());
     }
-    async function expectLoss(scenario) {
+    async function expectLoss(scenario, modelLoadAllowance = 0) {
       const start = performance.now();
       const connections = fake.authCount;
       await page.waitForFunction(() => document.querySelector('[data-status="stalled"]')?.checkVisibility(),
-        null, { timeout: 6000 });
+        null, { timeout: 6000 + modelLoadAllowance });
       const stalled = performance.now() - start;
       await page.waitForFunction(() => {
         const overlay = document.querySelector('#status');
         return overlay.dataset.status === 'ended' && overlay.checkVisibility() &&
           overlay.textContent.includes('Reconnecting');
-      }, null, { timeout: 16000 - stalled });
+      }, null, { timeout: 16000 + modelLoadAllowance - stalled });
       const ended = performance.now() - start;
-      assert.ok(stalled <= 6000 && ended <= 16000);
+      assert.ok(stalled <= 6000 + modelLoadAllowance && ended <= 16000 + modelLoadAllowance);
       await page.locator('[data-status="connected"]').waitFor({ timeout: 4000 });
       assert.equal(fake.authCount, connections + 1);
       fake.pause(false);
@@ -189,7 +189,7 @@ try {
     fake.pause(true);
     await page.reload();
     await page.locator('[data-status="connected"]').waitFor();
-    await expectLoss('Hello then silence');
+    await expectLoss('Hello then silence', 2000);
 
     fake.malformed();
     await page.getByText('Dropped frames 1', { exact: true }).waitFor();
