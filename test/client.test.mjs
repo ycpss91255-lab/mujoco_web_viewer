@@ -100,3 +100,62 @@ test('stalled state recovers on valid frames and reconnects after a prolonged pa
   fake.pause(false);
   await until(() => statuses.at(-1)?.status === 'scene-ready');
 });
+
+test('silence after hello stalls and reconnects even with a cached model', async t => {
+  const fake = await startFake({ key: 'fixture-key' });
+  fake.pause(true);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const statuses = [];
+  let loaded = false;
+  const stop = connect({
+    origin: fake.origin, key: 'fixture-key',
+    onModel: () => { loaded = true; },
+    onStatus: status => statuses.push(status),
+  });
+  t.after(async () => { stop(); await fake.close(); });
+  await until(() => loaded);
+  t.mock.timers.tick(4999);
+  assert.equal(statuses.at(-1), 'connected');
+  t.mock.timers.tick(1);
+  assert.equal(statuses.at(-1), 'stalled');
+  t.mock.timers.tick(10000);
+  assert.equal(statuses.at(-1), 'ended');
+  await until(() => {
+    t.mock.timers.tick(500);
+    return fake.authCount === 2 && statuses.at(-1) === 'connected';
+  });
+  assert.equal(fake.manifestRequests, 1);
+  t.mock.timers.tick(5000);
+  assert.equal(statuses.at(-1), 'stalled');
+});
+
+test('a hung manifest times out, aborts and reconnects', async t => {
+  const fake = await startFake({ key: 'fixture-key' });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let pending;
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => {
+    assert.equal(url, fake.origin + '/model/manifest.json');
+    pending = signal;
+    return new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason));
+    });
+  }, { times: 1 });
+  const statuses = [];
+  const stop = connect({
+    origin: fake.origin, key: 'fixture-key',
+    onStatus: (status, detail) => statuses.push({ status, detail }),
+  });
+  t.after(async () => { stop(); await fake.close(); });
+  await until(() => pending);
+  t.mock.timers.tick(59999);
+  assert.equal(statuses.at(-1).status, 'connected');
+  t.mock.timers.tick(1);
+  assert.equal(statuses.at(-1).status, 'error');
+  assert.match(statuses.at(-1).detail, /timed out.*model/i);
+  assert.ok(pending.aborted);
+  await until(() => {
+    t.mock.timers.tick(500);
+    return fake.authCount === 2;
+  });
+  await until(() => statuses.at(-1).status === 'scene-ready');
+});
