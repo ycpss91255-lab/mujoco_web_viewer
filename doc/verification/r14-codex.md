@@ -32,7 +32,7 @@ FIXED means the named implementation or coverage gap has a current counterpart. 
 | Process evidence and closing issues | STILL OPEN | See the PR audit. Older PRs still contain gaps. Review attachment contents and commit boundaries before treating candidate signals as compliance. |
 | Release tag validation | FIXED | [script/ci/release_version.sh](https://github.com/ycpss91255-lab/mujoco_web_viewer/blob/2d1aee5ff92e568d2130c049bd4893ad5daabd8c/script/ci/release_version.sh) validates the release tag shape. |
 | Changed-scope selection, release-blocked report and attestation | STILL OPEN | The gate is wired through CI. Publish explicit phase and evidence information in the release path. |
-| Status transition scenario | STILL OPEN | Recording exercises deliberately stalled and recovered frames. Add required CI assertions for producer loss, ended state and reconnect. |
+| Status transition scenario | FIXED | [PR #40](https://github.com/ycpss91255-lab/mujoco_web_viewer/pull/40) adds required Chromium checks for producer loss and silence after hello. Both require a visible stall within 6 s, Reconnecting within 16 s and a hidden overlay after frames resume. See the [continuous recording](evidence/issue-39/loss.mp4) and [source timestamps and hashes](evidence/issue-39/source.framemd5). |
 | Arm64 runtime check | STILL OPEN | Gazebo includes arm64-runtime in the roll-up. MuJoCo roll-up has no matching leg. |
 | Reference controls and embedding parity | STILL OPEN | Compare connect/status/control/embedding features against the Isaac viewer source inventory. Add missing operator-visible paths where protocol semantics apply. |
 
