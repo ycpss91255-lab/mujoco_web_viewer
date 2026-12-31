@@ -1,6 +1,8 @@
 import createMujoco from '@mujoco/mujoco';
 import { decodeFrame, validateHello, validateManifest, validHash } from './protocol.mjs';
 
+const MODEL_LOAD_TIMEOUT_MS = 60000;
+
 let runtime;
 function getRuntime() {
   runtime ??= (async () => {
@@ -253,9 +255,11 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
     let ready = false;
     let readyReported = false;
     let errorReported = false;
+    let modelTimer;
     let stallTimer;
     let endTimer;
     clearWatchdog = () => {
+      clearTimeout(modelTimer);
       clearTimeout(stallTimer);
       clearTimeout(endTimer);
     };
@@ -277,6 +281,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
     const timeout = setTimeout(() => fail('Timed out waiting for mjviz hello'), 8000);
 
     function fail(message) {
+      clearWatchdog();
       errorReported = true;
       onStatus('error', message);
       connection.close();
@@ -292,7 +297,13 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
       expectedHash = hash;
       let loaded;
       try {
-        if (state?.hash !== hash) loaded = await loadModel(origin, hash, pending.signal);
+        if (state?.hash !== hash) {
+          modelTimer = setTimeout(() => {
+            pending.abort();
+            fail('Timed out loading MuJoCo model');
+          }, MODEL_LOAD_TIMEOUT_MS);
+          loaded = await loadModel(origin, hash, pending.signal);
+        }
         if (pending.signal.aborted) return;
         const next = loaded ?? state;
         if (!changed && (next.model.nq !== hello.nq || next.model.nmocap !== hello.nmocap)) {
@@ -306,6 +317,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
           loaded = undefined;
         }
         ready = true;
+        watchFrames();
       } catch (error) {
         if (!pending.signal.aborted) fail(error.message);
       } finally {

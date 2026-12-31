@@ -158,17 +158,49 @@ try {
     await page.getByText('Stalled · MuJoCo stopped sending updates — waiting…', { exact: true })
       .waitFor({ timeout: 6500 });
     fake.pause(false);
-    await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
-    assert.equal(await page.locator('#status').isHidden(), true);
+    async function expectReady() {
+      await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached', timeout: 5000 });
+      assert.ok(await page.locator('#status').isHidden());
+      assert.ok(await page.locator('.overlay').isHidden());
+    }
+    async function expectLoss(scenario, modelLoadAllowance = 0) {
+      const start = performance.now();
+      const connections = fake.authCount;
+      await page.waitForFunction(() => document.querySelector('[data-status="stalled"]')?.checkVisibility(),
+        null, { timeout: 6000 + modelLoadAllowance });
+      const stalled = performance.now() - start;
+      await page.waitForFunction(() => {
+        const overlay = document.querySelector('#status');
+        return overlay.dataset.status === 'ended' && overlay.checkVisibility() &&
+          overlay.textContent.includes('Reconnecting');
+      }, null, { timeout: 16000 + modelLoadAllowance - stalled });
+      const ended = performance.now() - start;
+      assert.ok(stalled <= 6000 + modelLoadAllowance && ended <= 16000 + modelLoadAllowance);
+      await page.locator('[data-status="connected"]').waitFor({ timeout: 4000 });
+      assert.equal(fake.authCount, connections + 1);
+      fake.pause(false);
+      await expectReady();
+      console.log(`${scenario} stalled after ${stalled.toFixed(0)} ms, Reconnecting after ${ended.toFixed(0)} ms, scene ready again`);
+    }
+    await expectReady();
+    fake.pause(true);
+    await expectLoss('Producer loss');
+
+    fake.pause(true);
+    await page.reload();
+    await page.locator('[data-status="connected"]').waitFor();
+    await expectLoss('Hello then silence', 2000);
+
     fake.malformed();
     await page.getByText('Dropped frames 1', { exact: true }).waitFor();
     const releaseModel = await holdModel();
     fake.reload();
     await expectModelLoading(releaseModel);
     await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
+    const beforeDisconnect = fake.authCount;
     fake.disconnect();
-    for (let i = 0; i < 40 && fake.authCount < 2; i++) await delay(100);
-    assert.equal(fake.authCount, 2);
+    for (let i = 0; i < 40 && fake.authCount === beforeDisconnect; i++) await delay(100);
+    assert.equal(fake.authCount, beforeDisconnect + 1);
     await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
   } else {
     const colors = new Set();
