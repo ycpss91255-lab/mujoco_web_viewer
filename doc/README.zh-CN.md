@@ -75,6 +75,8 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 
 连接被拒绝或超时时，确认模拟器运行正常、`/healthz` 可访问，且浏览器可访问指定主机和端口。远程浏览器请在挂载配置中指定 `network.public_ip`。启动退出码为 1 表示环境设置或 YAML 无效。查看容器日志并用 F12 打开开发者控制台。
 
+在 F12 控制台中按 `[mjviz]` 筛选，可查看 WebSocket 连接目标、hello 消息、模型加载、更新停滞、流结束、断开连接及重连尝试。错误和身份验证被拒绝时的消息与画面上的提示一致。查看器不会记录密钥。
+
 ## 示例
 
 `example` 阶段提供由查看器源码构建的静态页面。 [README](../examples/embedded-site-demo/README.zh-CN.md)

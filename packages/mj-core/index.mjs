@@ -1,5 +1,8 @@
 import createMujoco from '@mujoco/mujoco';
 import { decodeFrame, validateHello, validateManifest, validHash } from './protocol.mjs';
+import { logConnection, reportConnectionError } from './diagnostics.mjs';
+
+export { reportConnectionError };
 
 const MODEL_LOAD_TIMEOUT_MS = 60000;
 
@@ -57,7 +60,7 @@ function textureUniforms(mj, model, data) {
   try {
     return model.mat_texuniform;
   } catch (error) {
-    if (!error.message.includes('memory_viewIbEE')) throw error;
+    if (!error?.message?.includes('memory_viewIbEE')) throw error;
   }
 
   const uniforms = new Uint8Array(model.nmat);
@@ -247,6 +250,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
 
   function open() {
     onStatus('connecting');
+    logConnection(`${socket ? 'reconnecting to' : 'dialing'} ${endpoint.origin}/ws`);
     const connection = new WebSocket(endpoint);
     connection.binaryType = 'arraybuffer';
     socket = connection;
@@ -269,10 +273,12 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
       const stallDelay = Math.max(5000, 50000 / hello.rate_hz);
       stallTimer = setTimeout(() => {
         readyReported = false;
+        logConnection('stalled', 'warn');
         onStatus('stalled', 'MuJoCo stopped sending updates — waiting…');
       }, stallDelay);
       endTimer = setTimeout(() => {
         errorReported = true;
+        logConnection('ended', 'warn');
         onStatus('ended', 'MuJoCo stream ended');
         connection.close();
       }, Math.max(15000, stallDelay + 10000));
@@ -280,10 +286,10 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
 
     const timeout = setTimeout(() => fail('Timed out waiting for mjviz hello'), 8000);
 
-    function fail(message) {
+    function fail(error) {
       clearWatchdog();
       errorReported = true;
-      onStatus('error', message);
+      onStatus('error', reportConnectionError(error, key));
       connection.close();
     }
 
@@ -314,12 +320,13 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
           onModel(geoms, loaded.model.vis.global.fovy);
           dispose(state);
           state = loaded;
+          logConnection('model loaded');
           loaded = undefined;
         }
         ready = true;
         watchFrames();
       } catch (error) {
-        if (!pending.signal.aborted) fail(error.message);
+        if (!pending.signal.aborted) fail(error);
       } finally {
         dispose(loaded);
       }
@@ -335,6 +342,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
           const value = JSON.parse(message);
           if (!hello) {
             hello = validateHello(value);
+            logConnection('hello');
             clearTimeout(timeout);
             onStatus('connected');
             void selectModel(hello.model_sha256, false);
@@ -344,7 +352,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
             void selectModel(value.model_sha256, true);
           }
         } catch (error) {
-          fail(error.message);
+          fail(error);
         }
         return;
       }
@@ -378,10 +386,13 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
       if (stopped) return;
       controller?.abort();
       if (code === 4401) {
-        onStatus('error', 'Authentication rejected');
+        onStatus('error', reportConnectionError('Authentication rejected', key));
         return;
       }
-      if (!errorReported) onStatus('disconnected');
+      if (!errorReported) {
+        logConnection('disconnected', 'warn');
+        onStatus('disconnected');
+      }
       backoff = backoff ? Math.min(backoff * 2, 8000) : 250;
       retry = setTimeout(open, backoff);
     });

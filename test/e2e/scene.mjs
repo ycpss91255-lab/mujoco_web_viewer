@@ -110,6 +110,33 @@ try {
   }
 
   if (fake) {
+    const rejected = await context.newPage();
+    const messages = [];
+    rejected.on('console', message => messages.push(message.text()));
+    await rejected.routeWebSocket('**/ws', socket => {
+      socket.onMessage(() => socket.close({ code: 4401, reason: 'private reason' }));
+    });
+    await rejected.goto(url);
+    await rejected.getByText('Error · Authentication rejected', { exact: true }).waitFor();
+    assert.ok(messages.includes(`[mjviz] dialing ws://${source.host}/ws`));
+    assert.ok(messages.includes('[mjviz] Authentication rejected'));
+    assert.ok(messages.every(text => !text.includes(key) && !text.includes('private reason')));
+    await rejected.close();
+
+    const startup = await context.newPage();
+    const failures = [];
+    startup.on('console', message => failures.push(message.text()));
+    await startup.addInitScript(() => {
+      window.WebSocket = class {
+        constructor() { throw 'Socket blocked'; }
+      };
+    });
+    await startup.goto(url);
+    await startup.locator('[data-status="error"]').waitFor();
+    assert.equal(await startup.locator('#status').textContent(), 'Error · Socket blocked');
+    assert.ok(failures.includes('[mjviz] Socket blocked'));
+    await startup.close();
+
     await page.addInitScript(() => {
       const gl = WebGL2RenderingContext.prototype;
       const draw = gl.drawElements;

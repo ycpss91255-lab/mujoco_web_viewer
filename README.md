@@ -77,6 +77,8 @@ The protocol and WASM version are fixed. Unsupported MJCF geometry types are omi
 
 For connection refused or timeouts, verify the simulator is running, its `/healthz` endpoint answers, and the browser can reach the configured host and port. For remote browsers, set `network.public_ip` in the mounted host config. Exit 1 on boot indicates an invalid setting or invalid host YAML. Check container logs and open the F12 developer console for browser errors.
 
+Filter the F12 console by `[mjviz]` to see the WebSocket target, hello, model loads, stalls, stream end, disconnects and reconnect attempts. Errors and authentication rejections show the same message as the overlay. The viewer omits the auth key.
+
 ## Examples
 
 The `example` stage serves a static page built from the viewer sources. [README](examples/embedded-site-demo/README.md)

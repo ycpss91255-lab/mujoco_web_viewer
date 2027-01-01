@@ -2,7 +2,7 @@ import { createLight } from './lights.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { connect } from '@mj-viewer/mj-core';
+import { connect, reportConnectionError } from '@mj-viewer/mj-core';
 import { centerPlane, cylinderGeometry, planeGeometry, skyboxMap, textureCoordinates, litMesh, textureMap } from './texture.js';
 import './style.css';
 
@@ -84,7 +84,7 @@ function geometry({ type, size: [x, y, z], vertices, faces, uvs, texture, numqua
   }
 }
 
-function start() {
+function start({ host, port, key }) {
   const scene = new THREE.Scene();
   scene.backgroundRotation.x = Math.PI / 2;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -116,7 +116,6 @@ function start() {
   resize();
   renderer.setAnimationLoop(() => renderer.render(scene, camera));
 
-  const { host, port, key } = configuration();
   const stop = connect({
     origin: `${location.protocol}//${host}:${port}`, key,
     onStatus(state, detail) {
@@ -208,8 +207,9 @@ function start() {
   });
 }
 
+const config = configuration();
 try {
-  start();
+  start(config);
 } catch (error) {
-  showStatus('error', error.message);
+  showStatus('error', reportConnectionError(error, config.key));
 }
