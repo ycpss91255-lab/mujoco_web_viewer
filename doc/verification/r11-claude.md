@@ -118,7 +118,7 @@ Status codes are as in inventory-sim.md: CODE means the code exists but I did no
 | Full-screen auto-connect app | `apps/stream-only` | CODE `apps/scene-only` | CODE `apps/scene-only` |
 | Status readout: connecting / connected / stalled ("stream stopped -- waiting") / ended ("source gone") / error | yes | CODE `connecting, connected, scene-ready, stalled, ended, auth-rejected, error, disconnected` | CODE (status dataset + dropped-frame counter) |
 | Auto reconnect with backoff | yes | CODE (1 s -> 16 s) | CODE |
-| Producer-loss detection (lib silent -> watchdog) | `tier-b-producer-loss` | CODE `liveness.js` | CODE (`mj-core/index.mjs` stall timer max(5 s, 50/rate_hz) then end timer) |
+| Producer-loss detection (lib silent -> watchdog) | `tier-b-producer-loss` | CODE `liveness.js` | CODE (`mj-core/index.mjs` now uses a fixed 5 s stall warning and a 120 s session deadline, see [item 5](parity_codex.md#mujoco-viewer-reconnect-parity-41)) |
 | Dev-only `?server=&port=` override, ignored in built bundle | `resolveTarget.js` | CODE (`import.meta.env.DEV` query) | CODE (verify) |
 | Embedded site demo (example stage on `EXAMPLE_PORT` 8080, i18n README) | yes | CODE (single index.html) | CODE |
 | Multi-instance (one viewer per producer, iframe embed) | yes | CODE doc | CODE doc |

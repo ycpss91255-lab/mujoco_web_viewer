@@ -77,6 +77,8 @@ Use a separate project and checkout per viewer. Set `[project].name` in each `se
 
 The protocol and WASM version are fixed. Unsupported MJCF geometry types are omitted. The auth key is readable by anyone who can fetch the served bundle. The browser must reach both the viewer and the simulator.
 
+The first valid pose on a socket starts the stall timer. Reloading a model keeps the timer running from the last pose. A five-second gap between updates shows `stalled`. Sources slower than 0.2 Hz will show this warning between updates. This is the deliberate cost of matching `gazebo_web_viewer` and `omniverse_web_viewer`. A valid pose clears the warning.
+
 ## Troubleshooting
 
 For connection refused or timeouts, verify the simulator is running, its `/healthz` endpoint answers, and the browser can reach the configured host and port. For remote browsers, set `network.public_ip` in the mounted host config. Exit 1 on boot indicates an invalid setting or invalid host YAML. Check container logs and open the F12 developer console for browser errors.
