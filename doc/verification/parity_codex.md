@@ -267,7 +267,7 @@ Docker uses a shared daemon. Builds used a scratch-local Docker client configura
 | 04 `SERVE_PORT=tcp://host:port` loopback bind; `unix:`/`pipe:` refused by name | PASS | script/entrypoint.sh and entrypoint Bats. `script/entrypoint.sh:38` | Loopback bind and named rejection of unix/pipe. |
 | 05 Boot-time config injection (`*.js.tmpl` re-rendered on every boot, idempotent) | PASS | script/entrypoint.sh and runtime/entrypoint tests. `script/entrypoint.sh:54` | Re-renders from pristine templates. |
 | 06 Invalid config makes the container exit 1 (no broken bundle) | PASS | script/entrypoint.sh and entrypoint tests. `script/entrypoint.sh:4` | Malformed configuration rejected. |
-| 07 Built bundle ignores `?server=` query (only `npm run dev` honors it) | PASS | test/e2e/scene.mjs. [mujoco_web_viewer-e2e-test](evidence/codex-scratch/logs/mujoco_web_viewer-e2e-test.log). `test/e2e/scene.mjs:81` | Injected target wins over URL query. |
+| 07 Built bundle ignores connection queries (dev accepts `host`, `port`, `authKey`) | PASS | test/e2e/scene.mjs. [mujoco_web_viewer-e2e-test](evidence/codex-scratch/logs/mujoco_web_viewer-e2e-test.log). `test/e2e/scene.mjs:91` | Injected target wins over URL query. |
 | 08 `serve` is a direct child of init (exec chain) | PASS | script/ci/serve_parentage.sh. [mujoco_web_viewer-runtime-boot](evidence/codex-scratch/logs/mujoco_web_viewer-runtime-boot.log). `script/ci/serve_parentage.sh:7` | Runtime boot checks PID 1 child. |
 | 09 Architectures | PARTIAL | .github/workflows/main.yaml publish-image. `.github/workflows/main.yaml:166` | AMD64 exercised. ARM64 local build was not run. |
 | 10 Auto-connect, full-screen, no click | PASS | app scene code and browser tests. [mujoco_web_viewer-e2e-test](evidence/codex-scratch/logs/mujoco_web_viewer-e2e-test.log) | Automatic connection and rendered scene. |
@@ -340,6 +340,22 @@ Docker uses a shared daemon. Builds used a scratch-local Docker client configura
 | P2.11 runtime-test hardening | PASS | P2.11 runtime-test, runtime utility and parentage checks. [mujoco_web_viewer-runtime-test](evidence/codex-scratch/logs/mujoco_web_viewer-runtime-test.log). `Dockerfile:98` | Built runtime-test. PID parentage also checked by runtime boot. |
 | P2.12 Release hardening | PASS | P2.12 tag guards and workflow tests. `.github/workflows/main.yaml:90` | Manual republish guards exercised with stubs. |
 | P2.13 SERVE_PORT form messages | PASS | P2.13 entrypoint and named-scheme Bats. `script/entrypoint.sh:38` | unix and pipe name checks. |
+
+## Deliberate differences
+
+These numbers follow the alignment audit in [issue #43](https://github.com/ycpss91255-lab/mujoco_web_viewer/issues/43), independently of the tables above. Unqualified paths refer to MuJoCo. OWV refers to [omniverse_web_viewer at `278038b`](https://github.com/ycpss91255-lab/omniverse_web_viewer/tree/278038bf9914b84c1119a58de481ebbef529d06e) and Gazebo to [gazebo_web_viewer at `58219fc`](https://github.com/ycpss91255-lab/gazebo_web_viewer/tree/58219fc5f9cd2d9aecb41ea687cfd65021a2535c).
+
+| Item | MuJoCo behavior and rationale | Source |
+|---|---|---|
+| 7 | Only `npm run dev` reads `?host=`, `?port=` and `?authKey=`, matching Gazebo. Neither mode uses OWV’s `?server=`. The built bundle ignores all four and uses the boot configuration. | `apps/scene-only/main.js:24-37`, Gazebo `apps/scene-only/src/main.ts:5-9`, OWV `apps/stream-only/src/resolveTarget.js:46` |
+| 10 | Three.js `OrbitControls` handles orbit and zoom locally. The viewer sends no camera or pointer input to the simulator. Simulation state flows from producer to browser over `mjviz.v1`. The browser can send an optional authentication message. | `apps/scene-only/main.js:95-100`, `packages/mj-core/index.mjs:329-353` |
+| 14 | The status card sits at the top left, as in Gazebo. MuJoCo uses `pointer-events: none` so gestures reach the scene beneath it. OWV centers its caption over the video. | `apps/scene-only/style.css:10-19`, Gazebo `apps/scene-only/index.html:12-13`, OWV `apps/stream-only/index.html:14-34` |
+| 16 | N/A — `mjviz.v1` carries simulation state without audio or video tracks. OWV uses the `remote-audio` element for WebRTC audio. | `packages/mj-core/protocol.mjs:27-44`, `packages/mj-core/index.mjs:352-367`, OWV `packages/stream-core/src/buildStreamConfig.js:48` |
+| 17 | N/A — The browser sizes the canvas to its panel and renders locally on the display’s animation loop. It requests no stream resolution or frame rate. OWV requests 1920×1080 at 60 fps from the NVIDIA stream. | `apps/scene-only/main.js:90-94,109-117`, OWV `packages/stream-core/src/buildStreamConfig.js:93-95` |
+| 18 | N/A — There is no WebRTC `getStats()` quality window. CI runs `test/e2e/demo-rate.sh` with synthetic captures to check that the recorder rejects low capture rates and repeated canvas frames. | `.github/workflows/main.yaml:70-71`, `test/e2e/demo-rate.sh:9-36`, OWV `test/e2e/tier-b-visual.spec.ts:242` and `test/e2e/tier-b-webrtc-stats.mjs:96-107` |
+| 19 | N/A-acc — The same exception covers GPU warm-up and VRAM. OWV’s Tier B GPU lane records first-frame timing, writes a JSON attestation and saves the boot summary in `boot-phases.txt`. MuJoCo reports `scene-ready` after applying the first valid pose. | `packages/mj-core/index.mjs:352-372`, `doc/verification/r11-claude.md:138`, OWV `test/e2e/tier-b-visual.spec.ts:493-501,528-536,595-599` and `script/ci/tier_b_visual_e2e.sh:306-320` |
+| 36 | The embedded-site demo imports the app entry point. Vite builds the static page in `example-build`, and the `example` stage serves it. The demo has no separate npm workspace or preview/lint scripts. | `examples/embedded-site-demo/index.html:22`, `Dockerfile:35-40,117-124`, `package.json:5-10` |
+| 42 | The `example` stage sets `VIEWER_EXAMPLE=1`. At boot, `EXAMPLE_PORT` overrides `SERVE_PORT` and defaults to `8080` when unset. The entrypoint accepts 0–256 characters from `[A-Za-z0-9._~-]` for `MJ_WS_AUTH_KEY`. | `Dockerfile:124`, `script/entrypoint.sh:29-36` |
 
 ## Disagreements with the spec
 

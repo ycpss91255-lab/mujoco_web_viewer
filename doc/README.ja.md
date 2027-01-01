@@ -16,7 +16,7 @@
 
 ## クイックスタート
 
-先に配信を開始し、ビューアーをビルドして実行します。http://localhost:5174 を開きます。ドラッグで視点を回転し、スクロールで拡大・縮小します。描画が始まると接続の表示が消え、更新が止まると再表示されます。
+先に配信を開始し、ビューアーをビルドして実行します。http://localhost:5174 を開きます。ドラッグで視点を回転し、スクロールで拡大・縮小します。これらの操作はブラウザー内で処理され、左上のステータスカードの上でも使えます。描画が始まると接続の表示が消え、更新が止まると再表示されます。
 
 ```bash
 just docker build
@@ -42,12 +42,12 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | --- | --- | --- |
 | `MJ_WS_HOST` | `127.0.0.1` | シミュレーターのホスト |
 | `MJ_WS_PORT` | `9010` | HTTP と WebSocket のポート |
-| `MJ_WS_AUTH_KEY` | `—` | WebSocket キー、A–Z a–z 0–9 . _ ~ - の最大 256 文字 |
+| `MJ_WS_AUTH_KEY` | `—` | WebSocket キーは 0～256 文字。使用できる文字は `[A-Za-z0-9._~-]` |
 | `SERVE_PORT` | `5174` | ビューアーの TCP ポートまたは tcp://host:port |
 | `EXAMPLE_PORT` | `8080` | サンプルの TCP ポートまたは tcp://host:port |
 | `VIEWER_HOST_CONFIG` | `/etc/host.yaml` | ホスト YAML のパス |
 | `VIEWER_APP_DIR` | `/app` | ローカルテスト用アセットのルート |
-| `VIEWER_EXAMPLE` | `0` | サンプルイメージの内部スイッチ |
+| `VIEWER_EXAMPLE` | `0` | `example` ステージでは `VIEWER_EXAMPLE=1` を設定し、`SERVE_PORT` の代わりに `EXAMPLE_PORT` を使用 |
 | `HOME` | `/home/user` | コンテナーユーザーのホーム |
 | `NO_UPDATE_CHECK` | `1` | 静的サーバーの更新確認を無効化 |
 | `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | テストイメージ内の Chromium の場所 |
@@ -77,7 +77,7 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 
 ## サンプル
 
-ビューアーを組み込んだサンプルを試せます。 [README](../examples/embedded-site-demo/README.ja.md)
+`example` ステージでは、ビューアーのソースからビルドした静的ページを配信します。 [README](../examples/embedded-site-demo/README.ja.md)
 
 ## スモークテスト
 
@@ -96,6 +96,6 @@ Chromium で実際の配信映像の動きを確認します。main 上のバー
 
 ## 開発とテスト
 
-Node.js 24 で `npm ci` と `npm run dev` を実行します。Vite の開発モードでは `host`、`port`、`authKey` のクエリを使えます。配布イメージは起動時の設定を使います。シミュレーターは共通の変換レイヤーが用意したアセットを使います。
+Node.js 24 で `npm ci` と `npm run dev` を実行します。開発モードのみ `?host=`、`?port=`、`?authKey=` を読み取ります。ビルド版はこれらを無視し、起動時の設定を使います。どちらのモードでも `?server=` は読み取りません。シミュレーターは共通の変換レイヤーが用意したアセットを使います。
 
 [TEST.md](test/TEST.md) · [CHANGELOG](changelog/CHANGELOG.md) · [ORG_SETUP](ORG_SETUP.md)
