@@ -8,6 +8,8 @@ Open the browser viewer to watch a running MuJoCo simulation.
 
 This static browser sidecar connects to the [MuJoCo simulator](https://github.com/ycpss91255-lab/mujoco) over `mjviz.v1`. It loads the simulator's MJCF and assets into MuJoCo 3.12.0 WASM, applies streamed joint and mocap state with `mj_kinematics`, and draws the geoms in Three.js. The simulator runs the physics. The viewer container serves static files and requires no GPU.
 
+Both `runtime` and `example` serve existing files directly. Deep and unknown paths such as `/some/deep/path` return `index.html` with HTTP 200. A missing asset such as `/assets/missing.js` also returns the page with `Content-Type: text/html`, so browsers reject it as a JavaScript module. Served files and fallback pages include `Cache-Control: no-store`. For paths ending in `.html`, the server strips the suffix and returns an HTTP 301 redirect with no `Cache-Control` header.
+
 See the [viewer architecture decision](doc/adr/0001-static-viewer-sidecar.md).
 
 ## Prerequisites

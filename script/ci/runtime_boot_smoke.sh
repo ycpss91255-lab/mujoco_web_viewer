@@ -76,6 +76,7 @@ for attempt in {1..30}; do
 done
 [[ "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$cid")" == 'running 0' ]]
 docker exec "$cid" cat /app/dist/index.html | cmp - actual-index
+docker exec -i "$cid" node --input-type=module < test/e2e/serve.mjs
 actual="$(docker exec "$cid" env)"
 for pair in "${expected[@]}"; do grep -Fxq -- "$pair" <<< "$actual"; done
 docker exec -i "$cid" bash -s < script/ci/serve_parentage.sh

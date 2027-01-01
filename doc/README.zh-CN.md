@@ -8,6 +8,8 @@
 
 此静态网页服务通过 `mjviz.v1` 连接 MuJoCo 模拟器。浏览器使用 MuJoCo 3.12.0 WASM 加载同一份 MJCF 和资源，以 `mj_kinematics` 应用串流中的关节与 mocap 状态，再通过 Three.js 绘制几何体。物理仿真由模拟器执行，查看器容器无需 GPU。
 
+`runtime` 和 `example` 都会直接提供现有文件。对于 `/some/deep/path` 这样的多层路径或未知路径，服务器会以 HTTP 200 返回 `index.html`。如果资源不存在（例如 `/assets/missing.js`），服务器也会返回同一页面，并标明 `Content-Type: text/html`，因此浏览器会拒绝将其作为 JavaScript 模块加载。服务器返回文件或回退页面时会附上 `Cache-Control: no-store`。以 `.html` 结尾的路径会重定向到去掉该后缀的路径，此 HTTP 301 响应不包含 `Cache-Control` 标头。
+
 ## 前置条件
 
 - 支持 WebGL2 的浏览器。查看器已在 Chromium 上测试。
