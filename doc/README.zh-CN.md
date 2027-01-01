@@ -52,6 +52,8 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | `NO_UPDATE_CHECK` | `1` | 禁用静态服务器更新检查 |
 | `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | 测试镜像中的 Chromium 路径 |
 
+如果 `MJ_WS_HOST` 或 `MJ_WS_PORT` 未设置或为空，查看器会使用该项的默认值（主机为 `127.0.0.1`，端口为 `9010`）。
+
 可挂载主机 YAML，通过 `network.public_ip` 覆盖流主机。请通过环境变量设置端口。 [host.yaml.example](../config/host.yaml.example)
 
 ## 多实例

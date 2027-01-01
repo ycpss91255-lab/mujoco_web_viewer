@@ -52,6 +52,8 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | `NO_UPDATE_CHECK` | `1` | 静的サーバーの更新確認を無効化 |
 | `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | テストイメージ内の Chromium の場所 |
 
+`MJ_WS_HOST` または `MJ_WS_PORT` が未設定または空文字列の場合、その項目には既定値（ホストは `127.0.0.1`、ポートは `9010`）が適用されます。
+
 マウントしたホスト YAML の `network.public_ip` で配信ホストを上書きできます。ポートは環境変数で指定します。 [host.yaml.example](../config/host.yaml.example)
 
 ## 複数インスタンス

@@ -54,6 +54,8 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | `NO_UPDATE_CHECK` | `1` | Disables the static server update check |
 | `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | Chromium location in the browser test image |
 
+If `MJ_WS_HOST` or `MJ_WS_PORT` is unset or empty, the viewer uses the default for that setting (`127.0.0.1` for the host and `9010` for the port).
+
 A mounted host YAML can override the stream host via `network.public_ip`. Set ports through the environment. See the example host configuration. [host.yaml.example](config/host.yaml.example)
 
 ## Multi-instance
