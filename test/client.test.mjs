@@ -4,6 +4,14 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { connect } from '../packages/mj-core/index.mjs';
 import { startFake } from './fake-server.mjs';
 
+function captureLogs(t) {
+  const logs = [];
+  for (const level of ['info', 'warn', 'error']) {
+    t.mock.method(console, level, (...args) => logs.push([level, ...args]));
+  }
+  return logs;
+}
+
 async function until(predicate) {
   for (let i = 0; i < 200; i++) {
     if (predicate()) return;
@@ -13,6 +21,7 @@ async function until(predicate) {
 }
 
 test('authenticates, animates WASM geoms, replaces models and reconnects', { timeout: 14000 }, async t => {
+  const logs = captureLogs(t);
   const fake = await startFake({ key: 'fixture-key' });
   const statuses = [];
   const poses = [];
@@ -45,9 +54,17 @@ test('authenticates, animates WASM geoms, replaces models and reconnects', { tim
   assert.ok(statuses.includes('disconnected'));
   assert.ok(statuses.includes('scene-ready'));
   assert.ok(fake.manifestRequests >= 3);
+  const target = fake.origin.replace('http:', 'ws:') + '/ws';
+  assert.deepEqual(logs.map(([, message]) => message), [
+    `[mjviz] dialing ${target}`, '[mjviz] hello', '[mjviz] model loaded',
+    '[mjviz] model loaded', '[mjviz] disconnected', `[mjviz] reconnecting to ${target}`,
+    '[mjviz] hello', '[mjviz] model loaded',
+  ]);
+  assert.doesNotMatch(JSON.stringify(logs), /fixture-key/);
 });
 
 test('reports rejected credentials', { timeout: 6000 }, async t => {
+  const logs = captureLogs(t);
   const fake = await startFake({ key: 'fixture-key' });
   const errors = [];
   const stop = connect({
@@ -59,9 +76,12 @@ test('reports rejected credentials', { timeout: 6000 }, async t => {
   await until(() => errors.length > 0);
   assert.match(errors[0], /auth/i);
   assert.equal(fake.authCount, 0);
+  assert.deepEqual(logs.at(-1), ['error', '[mjviz] Authentication rejected']);
+  assert.doesNotMatch(JSON.stringify(logs), /wrong|fixture-key/);
 });
 
 test('times out when an open socket never sends mjviz hello', { timeout: 12000 }, async t => {
+  const logs = captureLogs(t);
   const fake = await startFake({ key: 'fixture-key', silentHello: true });
   let reportStatus;
   const reported = new Promise(resolve => { reportStatus = resolve; });
@@ -75,9 +95,11 @@ test('times out when an open socket never sends mjviz hello', { timeout: 12000 }
   await until(() => fake.authCount === 1);
   assert.equal(await reported, 'Timed out waiting for mjviz hello');
   assert.equal(fake.manifestRequests, 0);
+  assert.deepEqual(logs.at(-1), ['error', '[mjviz] Timed out waiting for mjviz hello']);
 });
 
 test('stalled state recovers on valid frames and reconnects after a prolonged pause', { timeout: 30000 }, async t => {
+  const logs = captureLogs(t);
   const fake = await startFake({ key: 'fixture-key' });
   const statuses = [];
   const stop = connect({
@@ -99,6 +121,48 @@ test('stalled state recovers on valid frames and reconnects after a prolonged pa
   assert.equal(fake.authCount, 2);
   fake.pause(false);
   await until(() => statuses.at(-1)?.status === 'scene-ready');
+  assert.equal(logs.filter(([, text]) => text === '[mjviz] stalled').length, 2);
+  assert.ok(logs.some(([, text]) => text === '[mjviz] ended'));
+});
+
+test('normalises thrown values for the overlay and console without disclosing secrets', async t => {
+  const logs = captureLogs(t);
+  const fake = await startFake({ key: 'fixture-key' });
+  t.after(() => fake.close());
+  let failure;
+  t.mock.method(globalThis, 'fetch', async () => { throw failure; });
+  for (const [value, expected] of [
+    ['network down', 'network down'],
+    [new Error('offline'), 'offline'],
+    ['failed https://127.0.0.1/private?token=private', 'failed [redacted]'],
+    ['Authorization: Bearer private', 'Unknown connection error'],
+    [{ message: 'bad model', token: 'private' }, 'bad model'],
+    [{ info: 'unavailable' }, 'unavailable'],
+    [{ secret: 'private' }, 'Unknown connection error'],
+    [undefined, 'Unknown connection error'],
+    [{ get message() { throw 1; } }, 'Unknown connection error'],
+    [new SyntaxError('Unexpected token in private'), 'Invalid JSON'],
+    [{ code: 503 }, 'Connection error (503)'],
+    [new DOMException('blocked', 'SecurityError'), 'blocked'],
+    ['fixture-key rejected fixture-key', '[redacted] rejected [redacted]'],
+  ]) {
+    failure = value;
+    const errors = [];
+    const stop = connect({
+      origin: fake.origin, key: 'fixture-key',
+      onStatus(status, detail) {
+        if (status === 'error') errors.push(detail);
+      },
+    });
+    try {
+      await until(() => errors.length);
+      assert.equal(errors[0], expected);
+      assert.deepEqual(logs.at(-1), ['error', `[mjviz] ${expected}`]);
+    } finally {
+      stop();
+    }
+  }
+  assert.doesNotMatch(JSON.stringify(logs), /fixture-key|private/);
 });
 
 test('silence after hello stalls and reconnects even with a cached model', async t => {
