@@ -98,18 +98,34 @@ try {
     }, { times: 1 });
     return release;
   }
-  async function expectModelLoading(release) {
+  async function expectModelLoading(release, expected = 'connected') {
     try {
       await page.locator('[data-status="connected"]').waitFor();
+      assert.equal(await page.locator('#status').textContent(), 'Connected. Waiting for a scene…');
       await delay(5500);
-      assert.equal(await page.locator('#status').getAttribute('data-status'), 'connected',
-        'watchdog must stay off while the model loads');
+      assert.equal(await page.locator('#status').getAttribute('data-status'), expected);
     } finally {
       release();
     }
   }
 
   if (fake) {
+    const retry = await context.newPage();
+    await retry.clock.install();
+    let attempts = 0;
+    await retry.routeWebSocket('**/ws', socket => {
+      if (++attempts === 1) socket.close({ code: 1012 });
+    });
+    await retry.goto(url);
+    await retry.locator('[data-status="disconnected"]').waitFor();
+    await retry.clock.fastForward(2000);
+    await retry.locator('[data-status="connecting"]').waitFor();
+    assert.equal(await retry.locator('#status').textContent(), `Connecting to ${source.host}…`);
+    await retry.clock.fastForward(8000);
+    assert.equal(await retry.locator('#status').textContent(), 'stream stopped -- reconnecting...');
+    assert.equal(await retry.locator('#status.error').count(), 0);
+    await retry.close();
+
     const rejected = await context.newPage();
     const messages = [];
     rejected.on('console', message => messages.push(message.text()));
@@ -117,7 +133,7 @@ try {
       socket.onMessage(() => socket.close({ code: 4401, reason: 'private reason' }));
     });
     await rejected.goto(url);
-    await rejected.getByText('Error · Authentication rejected', { exact: true }).waitFor();
+    await rejected.getByText('Authentication rejected', { exact: true }).waitFor();
     assert.ok(messages.includes(`[mjviz] dialing ws://${source.host}/ws`));
     assert.ok(messages.includes('[mjviz] Authentication rejected'));
     assert.ok(messages.every(text => !text.includes(key) && !text.includes('private reason')));
@@ -155,7 +171,7 @@ try {
     });
     await page.goto(url);
     try {
-      await page.getByText(`Connecting to ${source.host}`, { exact: true })
+      await page.getByText(`Connecting to ${source.host}…`, { exact: true })
         .waitFor({ timeout: 3000 });
     } finally {
       releaseSocket();
@@ -181,54 +197,79 @@ try {
     }
     assert.ok(Math.max(...positions) - Math.min(...positions) > 40, 'Pendulum did not move on screen');
     assert.equal(fake.authCount, 1);
-    fake.pause(true);
-    await page.getByText('Stalled · MuJoCo stopped sending updates — waiting…', { exact: true })
-      .waitFor({ timeout: 6500 });
-    fake.pause(false);
-    async function expectReady() {
-      await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached', timeout: 5000 });
-      assert.ok(await page.locator('#status').isHidden());
-      assert.ok(await page.locator('.overlay').isHidden());
-    }
-    async function expectLoss(scenario, modelLoadAllowance = 0) {
-      const start = performance.now();
-      const connections = fake.authCount;
-      await page.waitForFunction(() => document.querySelector('[data-status="stalled"]')?.checkVisibility(),
-        null, { timeout: 6000 + modelLoadAllowance });
-      const stalled = performance.now() - start;
-      await page.waitForFunction(() => {
-        const overlay = document.querySelector('#status');
-        return overlay.dataset.status === 'ended' && overlay.checkVisibility() &&
-          overlay.textContent.includes('Reconnecting');
-      }, null, { timeout: 16000 + modelLoadAllowance - stalled });
-      const ended = performance.now() - start;
-      assert.ok(stalled <= 6000 + modelLoadAllowance && ended <= 16000 + modelLoadAllowance);
-      await page.locator('[data-status="connected"]').waitFor({ timeout: 4000 });
-      assert.equal(fake.authCount, connections + 1);
-      fake.pause(false);
-      await expectReady();
-      console.log(`${scenario} stalled after ${stalled.toFixed(0)} ms, Reconnecting after ${ended.toFixed(0)} ms, scene ready again`);
-    }
-    await expectReady();
-    fake.pause(true);
-    await expectLoss('Producer loss');
-
-    fake.pause(true);
-    await page.reload();
-    await page.locator('[data-status="connected"]').waitFor();
-    await expectLoss('Hello then silence', 2000);
-
-    fake.malformed();
-    await page.getByText('Dropped frames 1', { exact: true }).waitFor();
+    const ready = page.locator('[data-status="scene-ready"]');
     const releaseModel = await holdModel();
     fake.reload();
-    await expectModelLoading(releaseModel);
-    await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
+    await expectModelLoading(releaseModel, 'stalled');
+    await ready.waitFor({ state: 'attached' });
+    fake.pause(true);
+    const stalled = page.locator('[data-status="stalled"]');
+    await stalled.waitFor({ timeout: 6500 });
+    assert.equal(await stalled.textContent(), 'MuJoCo stopped sending updates — waiting…');
+    fake.reload();
+    await page.locator('[data-status="connected"]').waitFor();
+    assert.equal(await page.locator('#status').textContent(), 'Connected. Waiting for a scene…');
+    fake.pause(false);
+    await ready.waitFor({ state: 'attached' });
+    assert.equal(fake.authCount, 1);
+    assert.ok(await page.locator('.overlay').isHidden());
+    fake.malformed();
+    await page.getByText('Dropped frames 1', { exact: true }).waitFor();
     const beforeDisconnect = fake.authCount;
     fake.disconnect();
     for (let i = 0; i < 40 && fake.authCount === beforeDisconnect; i++) await delay(100);
     assert.equal(fake.authCount, beforeDisconnect + 1);
-    await page.locator('[data-status="scene-ready"]').waitFor({ state: 'attached' });
+    await ready.waitFor({ state: 'attached' });
+
+    await page.clock.install();
+    fake.disconnect(4401);
+    const rejected = page.locator('#status.error');
+    await rejected.waitFor();
+    assert.equal(await rejected.textContent(), 'Authentication rejected');
+    await page.clock.fastForward(240000);
+    assert.equal(await rejected.textContent(), 'Authentication rejected');
+    assert.equal(fake.authCount, beforeDisconnect + 1);
+    await page.reload();
+    await ready.waitFor({ state: 'attached' });
+    async function expectVerdict(state, text) {
+      const overlay = page.locator(`#status.error[data-status="${state}"]`);
+      await overlay.waitFor({ timeout: 3000 });
+      assert.equal(await overlay.textContent(), text);
+      const count = fake.authCount;
+      await page.clock.fastForward(240000);
+      assert.equal(await overlay.textContent(), text);
+      assert.equal(fake.authCount, count);
+    }
+    fake.pause(true);
+    fake.disconnect();
+    const reconnecting = 'stream stopped -- reconnecting...';
+    const gone = 'stream ended -- the source is gone. Reload once it is back.';
+    const connections = fake.authCount;
+    for (let i = 1; i <= 5; i++) {
+      await page.locator('[data-status="disconnected"]').waitFor();
+      await page.clock.fastForward(2000);
+      await page.locator('[data-status="connected"]').waitFor();
+      assert.equal(await page.locator('#status').textContent(), reconnecting);
+      assert.equal(fake.authCount, connections + i);
+      fake.disconnect();
+    }
+    await expectVerdict('source-gone', gone);
+    fake.pause(false);
+    await page.reload();
+    await ready.waitFor({ state: 'attached' });
+    fake.pause(true);
+    fake.disconnect();
+    await page.getByText(reconnecting, { exact: true }).waitFor();
+    await page.clock.fastForward(120000);
+    await expectVerdict('source-gone', gone);
+    const loaded = page.waitForEvent('console', message => message.text() === '[mjviz] model loaded');
+    await page.reload();
+    await loaded;
+    await delay(5500);
+    assert.equal(await page.locator('#status').textContent(), 'Connected. Waiting for a scene…');
+    await page.clock.fastForward(120000);
+    await expectVerdict('never-started',
+      'no video from the source -- it never started. Check that it is running, then reload.');
   } else {
     const colors = new Set();
     for (let i = 0; i < first.data.length; i += 400) colors.add(first.data.readUInt32BE(i));

@@ -19,4 +19,4 @@ canvas { display: block; width: 100%; height: 100%; }
 }
 #status, #frames { margin-top: .35rem; font-size: .85rem; color: #b9c8db; }
 #status[data-status="scene-ready"] { color: #79efbd; }
-#status[data-status="error"] { color: #ffae9b; }
+#status.error { color: #ffae9b; }

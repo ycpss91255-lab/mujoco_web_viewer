@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
 import { connect } from '../packages/mj-core/index.mjs';
-import { startFake } from './fake-server.mjs';
+import { startFake, until } from './fake-server.mjs';
 
 function captureLogs(t) {
   const logs = [];
@@ -10,14 +9,6 @@ function captureLogs(t) {
     t.mock.method(console, level, (...args) => logs.push([level, ...args]));
   }
   return logs;
-}
-
-async function until(predicate) {
-  for (let i = 0; i < 200; i++) {
-    if (predicate()) return;
-    await delay(20);
-  }
-  assert.fail('Timed out waiting for client state');
 }
 
 test('authenticates, animates WASM geoms, replaces models and reconnects', { timeout: 14000 }, async t => {
@@ -66,15 +57,16 @@ test('authenticates, animates WASM geoms, replaces models and reconnects', { tim
 test('reports rejected credentials', { timeout: 6000 }, async t => {
   const logs = captureLogs(t);
   const fake = await startFake({ key: 'fixture-key' });
-  const errors = [];
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const events = [];
   const stop = connect({
-    origin: fake.origin, key: 'wrong', onStatus: (status, detail) => {
-      if (status === 'error') errors.push(detail);
-    },
+    origin: fake.origin, key: 'wrong',
+    onStatus: (status, detail) => events.push({ status, detail }),
   });
   t.after(async () => { stop(); await fake.close(); });
-  await until(() => errors.length > 0);
-  assert.match(errors[0], /auth/i);
+  await until(() => events.length > 1);
+  t.mock.timers.tick(240000);
+  assert.deepEqual(events.slice(1), [{ status: 'auth-rejected', detail: 'Authentication rejected' }]);
   assert.equal(fake.authCount, 0);
   assert.deepEqual(logs.at(-1), ['error', '[mjviz] Authentication rejected']);
   assert.doesNotMatch(JSON.stringify(logs), /wrong|fixture-key/);
@@ -87,45 +79,18 @@ test('times out when an open socket never sends mjviz hello', { timeout: 12000 }
   const reported = new Promise(resolve => { reportStatus = resolve; });
   const stop = connect({
     origin: fake.origin, key: 'fixture-key',
-    onStatus(status, detail) {
-      if (status === 'error') reportStatus(detail);
+    onStatus(status) {
+      if (status === 'error' || status === 'disconnected') reportStatus(status);
     },
   });
   t.after(async () => { stop(); await fake.close(); });
   await until(() => fake.authCount === 1);
-  assert.equal(await reported, 'Timed out waiting for mjviz hello');
+  assert.equal(await reported, 'disconnected');
   assert.equal(fake.manifestRequests, 0);
   assert.deepEqual(logs.at(-1), ['error', '[mjviz] Timed out waiting for mjviz hello']);
 });
 
-test('stalled state recovers on valid frames and reconnects after a prolonged pause', { timeout: 30000 }, async t => {
-  const logs = captureLogs(t);
-  const fake = await startFake({ key: 'fixture-key' });
-  const statuses = [];
-  const stop = connect({
-    origin: fake.origin, key: 'fixture-key',
-    onStatus: (status, detail) => statuses.push({ status, detail }),
-  });
-  t.after(async () => { stop(); await fake.close(); });
-  await until(() => statuses.at(-1)?.status === 'scene-ready');
-  fake.pause(true);
-  await delay(5600);
-  assert.equal(statuses.at(-1)?.status, 'stalled');
-  fake.malformed();
-  assert.match(statuses.at(-1).detail, /stopped sending updates/);
-  fake.pause(false);
-  await until(() => statuses.at(-1)?.status === 'scene-ready');
-  fake.pause(true);
-  await delay(15800);
-  assert.ok(statuses.some(({ status, detail }) => status === 'ended' && /stream ended/.test(detail)));
-  assert.equal(fake.authCount, 2);
-  fake.pause(false);
-  await until(() => statuses.at(-1)?.status === 'scene-ready');
-  assert.equal(logs.filter(([, text]) => text === '[mjviz] stalled').length, 2);
-  assert.ok(logs.some(([, text]) => text === '[mjviz] ended'));
-});
-
-test('normalises thrown values for the overlay and console without disclosing secrets', async t => {
+test('normalises thrown values for the console during retries without disclosing secrets', async t => {
   const logs = captureLogs(t);
   const fake = await startFake({ key: 'fixture-key' });
   t.after(() => fake.close());
@@ -150,13 +115,13 @@ test('normalises thrown values for the overlay and console without disclosing se
     const errors = [];
     const stop = connect({
       origin: fake.origin, key: 'fixture-key',
-      onStatus(status, detail) {
-        if (status === 'error') errors.push(detail);
+      onStatus(status) {
+        if (status === 'error' || status === 'disconnected') errors.push(status);
       },
     });
     try {
       await until(() => errors.length);
-      assert.equal(errors[0], expected);
+      assert.equal(errors[0], 'disconnected');
       assert.deepEqual(logs.at(-1), ['error', `[mjviz] ${expected}`]);
     } finally {
       stop();
@@ -165,10 +130,11 @@ test('normalises thrown values for the overlay and console without disclosing se
   assert.doesNotMatch(JSON.stringify(logs), /fixture-key|private/);
 });
 
-test('silence after hello stalls and reconnects even with a cached model', async t => {
+test('silence after model load stays connected until the original startup deadline', async t => {
   const fake = await startFake({ key: 'fixture-key' });
   fake.pause(true);
   t.mock.timers.enable({ apis: ['setTimeout'] });
+  const logs = captureLogs(t);
   const statuses = [];
   let loaded = false;
   const stop = connect({
@@ -181,21 +147,48 @@ test('silence after hello stalls and reconnects even with a cached model', async
   t.mock.timers.tick(4999);
   assert.equal(statuses.at(-1), 'connected');
   t.mock.timers.tick(1);
-  assert.equal(statuses.at(-1), 'stalled');
-  t.mock.timers.tick(10000);
-  assert.equal(statuses.at(-1), 'ended');
-  await until(() => {
-    t.mock.timers.tick(500);
-    return fake.authCount === 2 && statuses.at(-1) === 'connected';
+  assert.equal(statuses.at(-1), 'connected');
+  t.mock.timers.tick(114999);
+  assert.equal(statuses.at(-1), 'connected');
+  assert.equal(fake.authCount, 1);
+  t.mock.timers.tick(1);
+  assert.equal(statuses.at(-1), 'never-started');
+  assert.deepEqual(logs.filter(([level]) => level === 'warn'), [
+    ['warn', '[mjviz] never-started'],
+  ]);
+});
+
+test('a silent reload preserves the stall and terminal deadlines from the last pose', async t => {
+  const fake = await startFake({ key: 'fixture-key' });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let models = 0;
+  let status;
+  const stop = connect({
+    origin: fake.origin, key: 'fixture-key',
+    onModel: () => { models++; },
+    onStatus: value => { status = value; },
   });
-  assert.equal(fake.manifestRequests, 1);
-  t.mock.timers.tick(5000);
-  assert.equal(statuses.at(-1), 'stalled');
+  t.after(async () => { stop(); await fake.close(); });
+  await until(() => status === 'scene-ready');
+  fake.pause(true);
+  t.mock.timers.tick(2000);
+  fake.reload();
+  await until(() => models === 2);
+  t.mock.timers.tick(2999);
+  assert.equal(status, 'connected');
+  t.mock.timers.tick(1);
+  assert.equal(status, 'stalled');
+  t.mock.timers.tick(119999);
+  assert.equal(status, 'stalled');
+  t.mock.timers.tick(1);
+  assert.equal(status, 'source-gone');
+  assert.equal(fake.authCount, 1);
 });
 
 test('a hung manifest times out, aborts and reconnects', async t => {
   const fake = await startFake({ key: 'fixture-key' });
   t.mock.timers.enable({ apis: ['setTimeout'] });
+  const logs = captureLogs(t);
   let pending;
   t.mock.method(globalThis, 'fetch', (url, { signal }) => {
     assert.equal(url, fake.origin + '/model/manifest.json');
@@ -214,8 +207,8 @@ test('a hung manifest times out, aborts and reconnects', async t => {
   t.mock.timers.tick(59999);
   assert.equal(statuses.at(-1).status, 'connected');
   t.mock.timers.tick(1);
-  assert.equal(statuses.at(-1).status, 'error');
-  assert.match(statuses.at(-1).detail, /timed out.*model/i);
+  assert.equal(statuses.at(-1).status, 'disconnected');
+  assert.deepEqual(logs.at(-1), ['error', '[mjviz] Timed out loading MuJoCo model']);
   assert.ok(pending.aborted);
   await until(() => {
     t.mock.timers.tick(500);

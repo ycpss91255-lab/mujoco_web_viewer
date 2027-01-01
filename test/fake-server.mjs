@@ -1,12 +1,21 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocketServer } from 'ws';
 
 const xml = await readFile(new URL('./fixtures/pendulum.xml', import.meta.url));
 const entry = 'pendulum.xml';
 
-export async function startFake({ key = '', silentHello = false, model = xml, files = {} } = {}) {
+export async function until(predicate) {
+  for (let i = 0; i < 200; i++) {
+    if (predicate()) return;
+    await delay(20);
+  }
+  throw new Error('Timed out waiting for client state');
+}
+
+export async function startFake({ key = '', silentHello = false, rate = 60, model = xml, files = {} } = {}) {
   let assets = Buffer.from(model);
   const manifest = {
     protocol: 'mjviz.v1', mujoco_version: '3.12.0', entry, files: [entry, ...Object.keys(files)],
@@ -43,7 +52,7 @@ export async function startFake({ key = '', silentHello = false, model = xml, fi
       authorized.add(socket);
       socket.send(JSON.stringify({
         type: 'hello', protocol: manifest.protocol, model_sha256: manifest.model_sha256,
-        nq: 1, nmocap: 1, rate_hz: 60, timestep: .002,
+        nq: 1, nmocap: 1, rate_hz: rate, timestep: .002,
       }));
     }
     const timeout = setTimeout(() => socket.close(4401, 'Auth required'), 5000);
@@ -83,7 +92,7 @@ export async function startFake({ key = '', silentHello = false, model = xml, fi
     for (const socket of authorized) {
       if (socket.readyState === 1 && socket.bufferedAmount === 0) socket.send(frame);
     }
-  }, 1000 / 60);
+  }, 1000 / rate);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   return {
     origin: 'http://127.0.0.1:' + server.address().port,
@@ -91,7 +100,7 @@ export async function startFake({ key = '', silentHello = false, model = xml, fi
     get authCount() { return authCount; },
     pause(value) { paused = value; },
     malformed() { for (const socket of authorized) socket.send(Buffer.alloc(24)); },
-    disconnect() { for (const socket of authorized) socket.close(1012); },
+    disconnect(code = 1012) { for (const socket of authorized) socket.close(code); },
     reload(notify = true) {
       assets = Buffer.concat([assets, Buffer.from('\n')]);
       manifest.model_sha256 = createHash('sha256').update(entry).update('\0').update(assets).digest('hex');
