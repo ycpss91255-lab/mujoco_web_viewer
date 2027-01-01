@@ -16,7 +16,7 @@
 
 ## 快速开始
 
-先启动模拟器流，再构建并运行查看器。打开 http://localhost:5174。拖动可旋转视角，滚动可缩放。开始绘制后状态提示会隐藏，流停滞时会重新出现。
+先启动模拟器流，再构建并运行查看器。打开 http://localhost:5174。拖动可旋转视角，滚动可缩放。浏览器在本地处理这些操作，光标停在左上角的状态卡片上时也能操作。开始绘制后状态提示会隐藏，流停滞时会重新出现。
 
 ```bash
 just docker build
@@ -42,12 +42,12 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | --- | --- | --- |
 | `MJ_WS_HOST` | `127.0.0.1` | 模拟器主机 |
 | `MJ_WS_PORT` | `9010` | 模拟器的 HTTP 和 WebSocket 端口 |
-| `MJ_WS_AUTH_KEY` | `—` | WebSocket 密钥，最多 256 个 A–Z a–z 0–9 . _ ~ - 字符 |
+| `MJ_WS_AUTH_KEY` | `—` | WebSocket 密钥，长度为 0–256 个字符，仅允许 `[A-Za-z0-9._~-]` |
 | `SERVE_PORT` | `5174` | 查看器 TCP 端口或 tcp://host:port |
 | `EXAMPLE_PORT` | `8080` | 示例 TCP 端口或 tcp://host:port |
 | `VIEWER_HOST_CONFIG` | `/etc/host.yaml` | 主机 YAML 路径 |
 | `VIEWER_APP_DIR` | `/app` | 本地测试使用的资产根目录 |
-| `VIEWER_EXAMPLE` | `0` | 示例镜像使用的内部开关 |
+| `VIEWER_EXAMPLE` | `0` | `example` 阶段设置 `VIEWER_EXAMPLE=1`，使用 `EXAMPLE_PORT` 代替 `SERVE_PORT` |
 | `HOME` | `/home/user` | 容器用户主目录 |
 | `NO_UPDATE_CHECK` | `1` | 禁用静态服务器更新检查 |
 | `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | 测试镜像中的 Chromium 路径 |
@@ -77,7 +77,7 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 
 ## 示例
 
-试用嵌入式查看器示例。 [README](../examples/embedded-site-demo/README.zh-CN.md)
+`example` 阶段提供由查看器源码构建的静态页面。 [README](../examples/embedded-site-demo/README.zh-CN.md)
 
 ## 冒烟测试
 
@@ -96,6 +96,6 @@ Chromium 验证真实模拟器流的运动画面。主分支上的版本标签�
 
 ## 开发和测试
 
-使用 Node.js 24，运行 `npm ci` 和 `npm run dev`。Vite 开发模式接受 `host`、`port`、`authKey` 查询参数。正式镜像使用启动配置。模拟器使用共享资产转换层准备的资源。
+使用 Node.js 24，运行 `npm ci` 和 `npm run dev`。仅开发模式读取 `?host=`、`?port=` 和 `?authKey=`。构建后的版本会忽略这些参数，使用启动时的配置。两种模式均不读取 `?server=`。模拟器使用共享资产转换层准备的资源。
 
 [TEST.md](test/TEST.md) · [CHANGELOG](changelog/CHANGELOG.md) · [ORG_SETUP](ORG_SETUP.md)

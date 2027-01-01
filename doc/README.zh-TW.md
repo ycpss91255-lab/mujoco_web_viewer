@@ -16,7 +16,7 @@
 
 ## 快速開始
 
-先啟動模擬器串流，再建置及啟動檢視器。開啟 http://localhost:5174。拖曳可旋轉視角，捲動可縮放。開始繪製後狀態提示會隱藏，串流停滯時會重新出現。
+先啟動模擬器串流，再建置及啟動檢視器。開啟 http://localhost:5174。拖曳可旋轉視角，捲動可縮放。瀏覽器會在本機處理這些操作，游標停在左上角的狀態卡片上時也能操作。開始繪製後狀態提示會隱藏，串流停滯時會重新出現。
 
 ```bash
 just docker build
@@ -42,12 +42,12 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | --- | --- | --- |
 | `MJ_WS_HOST` | `127.0.0.1` | 模擬器主機 |
 | `MJ_WS_PORT` | `9010` | 模擬器的 HTTP 與 WebSocket 連接埠 |
-| `MJ_WS_AUTH_KEY` | `—` | WebSocket 金鑰，最多 256 個 A–Z a–z 0–9 . _ ~ - 字元 |
+| `MJ_WS_AUTH_KEY` | `—` | WebSocket 金鑰，長度為 0–256 個字元，限用 `[A-Za-z0-9._~-]` |
 | `SERVE_PORT` | `5174` | 檢視器 TCP 連接埠或 tcp://host:port |
 | `EXAMPLE_PORT` | `8080` | 範例 TCP 連接埠或 tcp://host:port |
 | `VIEWER_HOST_CONFIG` | `/etc/host.yaml` | 主機 YAML 路徑 |
 | `VIEWER_APP_DIR` | `/app` | 本機測試使用的資產根目錄 |
-| `VIEWER_EXAMPLE` | `0` | 範例映像使用的內部開關 |
+| `VIEWER_EXAMPLE` | `0` | `example` 階段設定 `VIEWER_EXAMPLE=1`，改用 `EXAMPLE_PORT` 取代 `SERVE_PORT` |
 | `HOME` | `/home/user` | 容器使用者家目錄 |
 | `NO_UPDATE_CHECK` | `1` | 關閉靜態伺服器的更新檢查 |
 | `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | 測試映像中的 Chromium 路徑 |
@@ -77,7 +77,7 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 
 ## 範例
 
-試用嵌入式檢視器範例。 [README](../examples/embedded-site-demo/README.zh-TW.md)
+`example` 階段提供由檢視器原始碼建置的靜態頁面。 [README](../examples/embedded-site-demo/README.zh-TW.md)
 
 ## 冒煙測試
 
@@ -96,6 +96,6 @@ Chromium 驗證真實模擬串流的運動畫面。主分支上的版本標籤�
 
 ## 開發與測試
 
-使用 Node.js 24，執行 `npm ci` 和 `npm run dev`。Vite 開發模式接受 `host`、`port`、`authKey` 查詢參數。正式映像使用啟動設定。模擬器使用共用資產轉換層所準備的資料。
+使用 Node.js 24，執行 `npm ci` 和 `npm run dev`。只有開發模式會讀取 `?host=`、`?port=` 和 `?authKey=`。建置後的版本會忽略這些參數，使用啟動時的設定。兩種模式都不讀取 `?server=`。模擬器使用共用資產轉換層所準備的資料。
 
 [TEST.md](test/TEST.md) · [CHANGELOG](changelog/CHANGELOG.md) · [ORG_SETUP](ORG_SETUP.md)

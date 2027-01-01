@@ -18,7 +18,7 @@ See the [viewer architecture decision](doc/adr/0001-static-viewer-sidecar.md).
 
 ## Quick start
 
-Start the simulator stream first, then build and run the viewer. Open http://localhost:5174. Drag to orbit and scroll to zoom. The connection overlay hides when state begins rendering and reappears if updates stall.
+Start the simulator stream first, then build and run the viewer. Open http://localhost:5174. Drag to orbit and scroll to zoom. The browser handles both locally, even over the top-left status card. The connection overlay hides when state begins rendering and reappears if updates stall.
 
 ```bash
 just docker build
@@ -44,12 +44,12 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | --- | --- | --- |
 | `MJ_WS_HOST` | `127.0.0.1` | Simulator host |
 | `MJ_WS_PORT` | `9010` | Simulator HTTP and WebSocket port |
-| `MJ_WS_AUTH_KEY` | `—` | WebSocket key, up to 256 characters from A–Z a–z 0–9 . _ ~ - |
+| `MJ_WS_AUTH_KEY` | `—` | WebSocket key, 0–256 characters from `[A-Za-z0-9._~-]` |
 | `SERVE_PORT` | `5174` | Viewer TCP port or tcp://host:port |
 | `EXAMPLE_PORT` | `8080` | Example TCP port or tcp://host:port |
 | `VIEWER_HOST_CONFIG` | `/etc/host.yaml` | Host YAML path |
 | `VIEWER_APP_DIR` | `/app` | Runtime asset root, used by local tests |
-| `VIEWER_EXAMPLE` | `0` | Internal switch enabled by the example stage |
+| `VIEWER_EXAMPLE` | `0` | The `example` stage sets `VIEWER_EXAMPLE=1` to serve on `EXAMPLE_PORT` instead of `SERVE_PORT` |
 | `HOME` | `/home/user` | Container user home directory |
 | `NO_UPDATE_CHECK` | `1` | Disables the static server update check |
 | `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | Chromium location in the browser test image |
@@ -79,7 +79,7 @@ For connection refused or timeouts, verify the simulator is running, its `/healt
 
 ## Examples
 
-Try the embedded viewer example. [README](examples/embedded-site-demo/README.md)
+The `example` stage serves a static page built from the viewer sources. [README](examples/embedded-site-demo/README.md)
 
 ## Smoke Tests
 
@@ -98,6 +98,6 @@ Record the real simulator and its stalled/recovered status locally, then attach 
 
 ## Development and tests
 
-Install Node.js 24, run `npm ci`, then `npm run dev`. Vite development mode accepts the `host`, `port` and `authKey` query options. The runtime uses its boot configuration. The simulator consumes prepared assets from the shared asset conversion layer.
+Install Node.js 24, run `npm ci`, then `npm run dev`. Only development mode reads `?host=`, `?port=` and `?authKey=`. The built bundle ignores them and uses its boot configuration. Neither mode reads `?server=`. The simulator consumes prepared assets from the shared asset conversion layer.
 
 [TEST.md](doc/test/TEST.md) · [CHANGELOG](doc/changelog/CHANGELOG.md) · [ORG_SETUP](doc/ORG_SETUP.md)
