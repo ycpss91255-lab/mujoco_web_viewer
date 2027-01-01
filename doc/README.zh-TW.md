@@ -8,6 +8,8 @@
 
 這個靜態網頁服務透過 `mjviz.v1` 連接 MuJoCo 模擬器。瀏覽器使用 MuJoCo 3.12.0 WASM 載入同一份 MJCF 與資產，以 `mj_kinematics` 套用串流中的關節與 mocap 狀態，再由 Three.js 繪製幾何物件。物理模擬由模擬器執行，檢視器容器不需要 GPU。
 
+`runtime` 和 `example` 都會直接提供現有檔案。對於 `/some/deep/path` 這類多層路徑或未知路徑，伺服器會以 HTTP 200 回傳 `index.html`。若資源不存在（例如 `/assets/missing.js`），伺服器也會回傳同一頁面，並標示 `Content-Type: text/html`，因此瀏覽器會拒絕將它載入為 JavaScript 模組。伺服器回傳檔案或備援頁面時會附上 `Cache-Control: no-store`。以 `.html` 結尾的路徑會重新導向至移除該副檔名的路徑，此 HTTP 301 回應不包含 `Cache-Control` 標頭。
+
 ## 先決條件
 
 - 支援 WebGL2 的瀏覽器。檢視器已在 Chromium 上測試。

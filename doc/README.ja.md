@@ -8,6 +8,8 @@
 
 静的な Web サイドカーが `mjviz.v1` で MuJoCo シミュレーターに接続します。ブラウザーは MuJoCo 3.12.0 WASM に同じ MJCF とアセットを読み込み、受信した関節と mocap の状態を `mj_kinematics` で反映し、Three.js でジオメトリを描画します。物理演算はシミュレーターが担当し、ビューアーのコンテナーに GPU は不要です。
 
+`runtime` と `example` は既存のファイルをそのまま配信します。`/some/deep/path` のような深いパスや未知のパスには、HTTP 200 で `index.html` を返します。`/assets/missing.js` のような存在しないアセットにも同じページを `Content-Type: text/html` で返すため、ブラウザーは JavaScript モジュールとしての読み込みを拒否します。配信するファイルとフォールバックページには `Cache-Control: no-store` が付きます。`.html` で終わるパスは末尾の `.html` を除いたパスにリダイレクトされます。この HTTP 301 応答には `Cache-Control` ヘッダーが付きません。
+
 ## 前提条件
 
 - WebGL2 に対応したブラウザー。ビューアーは Chromium で動作確認済みです。
