@@ -14,9 +14,28 @@ setup() {
   run bash -ec 'source script/entrypoint.sh; echo "$SERVE_PORT"'
   [ "$status" -eq 0 ]
   [ "$output" = 5174 ]
+  [ "$(cat "$VIEWER_APP_DIR/dist/assets/main.js")" = "127.0.0.1 9010 " ]
   run env MJ_WS_HOST=sim.example MJ_WS_PORT=12 MJ_WS_AUTH_KEY=second SERVE_PORT=tcp://127.0.0.1:34567 bash -eu script/entrypoint.sh
   [ "$status" -eq 0 ]
   [ "$(cat "$VIEWER_APP_DIR/dist/assets/main.js")" = "sim.example 12 second" ]
+}
+
+@test "empty MJ_WS_HOST uses loopback and preserves the configured port" {
+  run env MJ_WS_HOST= MJ_WS_PORT=9020 bash -eu script/entrypoint.sh
+  [ "$status" -eq 0 ]
+  [ "$(cat "$VIEWER_APP_DIR/dist/assets/main.js")" = "127.0.0.1 9020 " ]
+}
+
+@test "empty MJ_WS_PORT uses 9010 and preserves the configured host" {
+  run env MJ_WS_HOST=sim.example MJ_WS_PORT= bash -eu script/entrypoint.sh
+  [ "$status" -eq 0 ]
+  [ "$(cat "$VIEWER_APP_DIR/dist/assets/main.js")" = "sim.example 9010 " ]
+}
+
+@test "empty WebSocket settings render the defaults with an empty key" {
+  run env MJ_WS_HOST= MJ_WS_PORT= MJ_WS_AUTH_KEY= bash -eu script/entrypoint.sh
+  [ "$status" -eq 0 ]
+  [ "$(cat "$VIEWER_APP_DIR/dist/assets/main.js")" = "127.0.0.1 9010 " ]
 }
 
 @test "entrypoint rejects malformed settings and names unsupported transports" {

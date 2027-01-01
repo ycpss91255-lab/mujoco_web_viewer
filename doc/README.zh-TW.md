@@ -52,6 +52,8 @@ docker run --rm -d --network host -e MJ_WS_HOST=192.0.2.10 ghcr.io/ycpss91255-la
 | `NO_UPDATE_CHECK` | `1` | 關閉靜態伺服器的更新檢查 |
 | `PLAYWRIGHT_BROWSERS_PATH` | `/opt/playwright` | 測試映像中的 Chromium 路徑 |
 
+若 `MJ_WS_HOST` 或 `MJ_WS_PORT` 未設定或為空字串，檢視器會使用該項的預設值（主機為 `127.0.0.1`，連接埠為 `9010`）。
+
 可掛載主機 YAML，透過 `network.public_ip` 覆寫串流主機。請用環境變數設定連接埠。 [host.yaml.example](../config/host.yaml.example)
 
 ## 多執行個體

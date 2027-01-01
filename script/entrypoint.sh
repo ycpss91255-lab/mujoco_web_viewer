@@ -14,7 +14,7 @@ viewer_render() {
   local LC_ALL=C
   local app_dir="${VIEWER_APP_DIR:-/app}"
   local host_config="${VIEWER_HOST_CONFIG:-/etc/host.yaml}"
-  local host="${MJ_WS_HOST-127.0.0.1}" port="${MJ_WS_PORT-9010}"
+  local host="${MJ_WS_HOST:-127.0.0.1}" port="${MJ_WS_PORT:-9010}"
   local auth="${MJ_WS_AUTH_KEY-}" host_override template output
   local -a templates
 
