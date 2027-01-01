@@ -284,7 +284,8 @@ Other live checks:
 | Status hides at scene-ready | PASS | live: hidden; scene.mjs:84,102 | |
 | Connect timeout 8 s | PARTIAL | index.mjs:119 | untested |
 | Auto-retry | PASS | client.test.mjs; live reconnect after workload restart (scene-ready again) | |
-| Stall detection | PASS | index.mjs:105-117; client.test.mjs (stalled at 5.6 s, ended + reconnect by 15.8 s); scene.mjs | Playwright waits 6.5 s, not 6. Watchdog armed at hello while model/WASM loads (load > 15 s would loop). Not live-verified by me |
+| Stall detection | PASS | [Current contract](parity_codex.md#mujoco-viewer-reconnect-parity-41) | After the first valid pose on a socket, a five-second gap across any model changes shows `stalled` without closing the socket. Sources slower than 0.2 Hz will show this warning by design to match Gazebo and Omniverse. |
+| Reload while stalled | PASS | `test/e2e/scene.mjs` | In MuJoCo, `model_changed` replaces `stalled` with `Connected. Waiting for a scene…` and never shows `stream stopped -- reconnecting...` without socket loss. Gazebo has no model reload, so this state is unreachable. |
 | Terminal auth | PASS (weak) | 4401 → no retry; client.test.mjs:44-56 | no-reconnect not asserted |
 | Model reload | PASS | client.test.mjs, scene.mjs | |
 | F12 hint | PASS (doc) | | text not asserted |
@@ -311,7 +312,7 @@ Other live checks:
 | §2 item 2 | PASS | | |
 | §2 item 3 | PASS | | |
 | §2 item 4 | FAIL (known gap, maintainer-owned) | | |
-| §2 item 5 | PASS | | load-time watchdog risk |
+| §2 item 5 | PASS | `test/reconnect.test.mjs` | Sources slower than 0.2 Hz show `stalled` by design to match Gazebo and Omniverse. |
 | §2 item 6 | PARTIAL | | hard-coded env list |
 | §2 item 7 (+ real-mujoco job) | PASS | e2e-test stage + chromium-e2e real producer | pin to pre-parity sim |
 | §2 item 8 | N/A-OK (gz only) | | |

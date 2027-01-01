@@ -22,8 +22,8 @@ async function compiledGeoms(t, assets, geoms, files, settings = '') {
   return new Promise((resolve, reject) => {
     const stop = connect({
       origin: fake.origin, onModel: resolve,
-      onStatus(status, detail) {
-        if (status === 'error') reject(new Error(detail));
+      onStatus(status) {
+        if (status === 'disconnected') reject(new Error('Disconnected before model load'));
       },
     });
     t.after(stop);

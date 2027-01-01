@@ -4,7 +4,13 @@ import { logConnection, reportConnectionError } from './diagnostics.mjs';
 
 export { reportConnectionError };
 
-const MODEL_LOAD_TIMEOUT_MS = 60000;
+const MAX_RECONNECTS = 5;
+const RECONNECT_DELAY_MS = 2_000;
+const CONNECT_ESCALATION_MS = 120_000;
+const TERMINAL_ESCALATION_MS = 120_000;
+const FRAME_STALL_POLL_MS = 1_000;
+const FRAME_STALL_SAMPLES = 5;
+const MODEL_LOAD_TIMEOUT_MS = 60_000;
 
 let runtime;
 function getRuntime() {
@@ -243,10 +249,39 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
   let controller;
   let retry;
   let clearWatchdog = () => {};
-  let backoff = 250;
+  let reconnects = 0;
+  let seenScene = false;
+  let escalation;
   let stopped = false;
   let state;
   let malformed = 0;
+
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(escalation);
+    clearTimeout(retry);
+    clearWatchdog();
+    controller?.abort();
+    socket?.close();
+    dispose(state);
+  }
+
+  function giveUp() {
+    stop();
+    logConnection(seenScene ? 'source-gone' : 'never-started', 'warn');
+    if (seenScene) {
+      onStatus('source-gone', 'stream ended -- the source is gone. Reload once it is back.');
+    } else {
+      onStatus('never-started',
+        'no video from the source -- it never started. Check that it is running, then reload.');
+    }
+  }
+
+  function armDeadline() {
+    if (escalation !== undefined) return;
+    escalation = setTimeout(giveUp, seenScene ? TERMINAL_ESCALATION_MS : CONNECT_ESCALATION_MS);
+  }
 
   function open() {
     onStatus('connecting');
@@ -258,43 +293,48 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
     let expectedHash;
     let ready = false;
     let readyReported = false;
-    let errorReported = false;
+    let finished = false;
     let modelTimer;
     let stallTimer;
-    let endTimer;
+    const timeout = setTimeout(() => fail('Timed out waiting for mjviz hello'), 8000);
     clearWatchdog = () => {
+      clearTimeout(timeout);
       clearTimeout(modelTimer);
       clearTimeout(stallTimer);
-      clearTimeout(endTimer);
     };
 
     function watchFrames() {
       clearWatchdog();
-      const stallDelay = Math.max(5000, 50000 / hello.rate_hz);
       stallTimer = setTimeout(() => {
         readyReported = false;
+        armDeadline();
         logConnection('stalled', 'warn');
         onStatus('stalled', 'MuJoCo stopped sending updates — waiting…');
-      }, stallDelay);
-      endTimer = setTimeout(() => {
-        errorReported = true;
-        logConnection('ended', 'warn');
-        onStatus('ended', 'MuJoCo stream ended');
-        connection.close();
-      }, Math.max(15000, stallDelay + 10000));
+      }, FRAME_STALL_POLL_MS * FRAME_STALL_SAMPLES);
     }
 
-    const timeout = setTimeout(() => fail('Timed out waiting for mjviz hello'), 8000);
-
     function fail(error) {
+      if (stopped || finished) return;
+      reportConnectionError(error, key);
+      disconnect(true);
+    }
+
+    function disconnect(reported = false) {
+      if (stopped || finished) return;
+      finished = true;
       clearWatchdog();
-      errorReported = true;
-      onStatus('error', reportConnectionError(error, key));
+      controller?.abort();
       connection.close();
+      if (!reported) logConnection('disconnected', 'warn');
+      if (reconnects >= MAX_RECONNECTS) return giveUp();
+      armDeadline();
+      reconnects++;
+      retry = setTimeout(open, RECONNECT_DELAY_MS);
+      onStatus('disconnected');
     }
 
     async function selectModel(hash, changed) {
-      clearWatchdog();
+      clearTimeout(modelTimer);
       controller?.abort();
       const pending = new AbortController();
       controller = pending;
@@ -324,7 +364,7 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
           loaded = undefined;
         }
         ready = true;
-        watchFrames();
+        clearTimeout(modelTimer);
       } catch (error) {
         if (!pending.signal.aborted) fail(error);
       } finally {
@@ -333,10 +373,11 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
     }
 
     connection.addEventListener('open', () => {
+      if (stopped || finished) return;
       if (key) connection.send(JSON.stringify({ type: 'auth', key }));
     });
     connection.addEventListener('message', ({ data: message }) => {
-      if (stopped || socket !== connection || errorReported) return;
+      if (stopped || socket !== connection || finished) return;
       if (typeof message === 'string') {
         try {
           const value = JSON.parse(message);
@@ -375,36 +416,24 @@ export function connect({ origin, key = '', onStatus = () => {}, onModel = () =>
         positions: data.geom_xpos, rotations: data.geom_xmat, seq: frame.seq, time: frame.time });
       if (!readyReported) {
         readyReported = true;
-        backoff = 0;
+        seenScene = true;
+        reconnects = 0;
+        clearTimeout(escalation);
+        escalation = undefined;
         onStatus('scene-ready');
       }
       watchFrames();
     });
+    connection.addEventListener('error', () => disconnect());
     connection.addEventListener('close', ({ code }) => {
-      clearTimeout(timeout);
-      clearWatchdog();
-      if (stopped) return;
-      controller?.abort();
-      if (code === 4401) {
-        onStatus('error', reportConnectionError('Authentication rejected', key));
-        return;
-      }
-      if (!errorReported) {
-        logConnection('disconnected', 'warn');
-        onStatus('disconnected');
-      }
-      backoff = backoff ? Math.min(backoff * 2, 8000) : 250;
-      retry = setTimeout(open, backoff);
+      if (stopped || finished) return;
+      if (code !== 4401) return disconnect();
+      stop();
+      onStatus('auth-rejected', reportConnectionError('Authentication rejected', key));
     });
   }
 
+  armDeadline();
   open();
-  return () => {
-    stopped = true;
-    clearTimeout(retry);
-    clearWatchdog();
-    controller?.abort();
-    socket?.close();
-    dispose(state);
-  };
+  return stop;
 }

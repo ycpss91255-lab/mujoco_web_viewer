@@ -6,10 +6,8 @@ import { connect, reportConnectionError } from '@mj-viewer/mj-core';
 import { centerPlane, cylinderGeometry, planeGeometry, skyboxMap, textureCoordinates, litMesh, textureMap } from './texture.js';
 import './style.css';
 
-const labels = {
-  connected: 'Connected', 'scene-ready': 'Scene ready',
-  disconnected: 'Disconnected', error: 'Error', stalled: 'Stalled', ended: 'Reconnecting',
-};
+let seenScene = false;
+let lost = false;
 const status = document.querySelector('#status');
 const frames = document.querySelector('#frames');
 
@@ -17,8 +15,23 @@ function showStatus(state, detail, target) {
   status.dataset.status = state;
   status.hidden = state === 'scene-ready';
   status.parentElement.hidden = status.hidden && frames.hidden;
-  const label = state === 'connecting' ? `Connecting to ${target}` : labels[state];
-  status.textContent = detail ? `${label} · ${detail}` : label;
+  status.classList.toggle('hidden', status.hidden);
+  const terminal = state === 'source-gone' || state === 'never-started' || state === 'auth-rejected';
+  status.classList.toggle('error', terminal || state === 'error');
+  if (status.hidden) {
+    seenScene = true;
+    lost = false;
+    return;
+  }
+  if (state === 'connecting') lost = seenScene;
+  if (state === 'disconnected') lost = true;
+  if (terminal || state === 'stalled') status.textContent = detail;
+  else if (state === 'error') status.textContent = `Error · ${detail}`;
+  else if (lost) {
+    status.textContent = 'stream stopped -- reconnecting...';
+  } else {
+    status.textContent = state === 'connecting' ? `Connecting to ${target}…` : 'Connected. Waiting for a scene…';
+  }
 }
 
 function configuration() {
